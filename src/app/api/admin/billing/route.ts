@@ -41,10 +41,11 @@ export const POST = withUser(async (req, { store }) => {
       sub_pages: Math.round(clamp(s.sub_pages, 1, 5000, 100)),
       min_topup_pln: Math.round(clamp(s.min_topup_pln, 2, 500, 10)),
       topup_options: options.length ? options : [20, 50, 100],
+      photo_limit: Math.round(clamp(s.photo_limit, 1, 10000, 100)),
       updated_at: new Date().toISOString(),
     };
     // Columns from later SQL files (activity-books-billing.sql, referrals-vouchers.sql, subscription.sql) may be missing: save the rest.
-    const optional = ["puzzle_price_percent", "referral_bonus_pln", "sub_enabled", "sub_price_pln", "sub_pages"] as const;
+    const optional = ["puzzle_price_percent", "referral_bonus_pln", "sub_enabled", "sub_price_pln", "sub_pages", "photo_limit"] as const;
     let row: Record<string, unknown> = patch;
     const skipped: string[] = [];
     let { error } = await sb.from("fk_billing_settings").update(row).eq("id", 1);
@@ -60,6 +61,9 @@ export const POST = withUser(async (req, { store }) => {
     if (error) return fail(error.message, 500);
     if (skipped.includes("puzzle_price_percent")) {
       return json({ ok: true, warning: "Zapisane, ale cena activity booków wymaga uruchomienia supabase/activity-books-billing.sql." });
+    }
+    if (skipped.includes("photo_limit")) {
+      return json({ ok: true, warning: "Zapisane, ale limit zdjęć wymaga uruchomienia supabase/photo-library.sql." });
     }
     return json({ ok: true });
   }

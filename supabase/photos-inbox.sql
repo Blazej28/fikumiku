@@ -1,5 +1,5 @@
 -- Photos that family members e-mail to a mom's personal address. They are NOT drawn
--- automatically: the mom picks which ones become coloring pages. Kept 30 days.
+-- automatically: the mom picks which ones become coloring pages. Kept until she deletes them (see photo-library.sql).
 -- Files live in the private bucket fikumiku-obrazki under <user id>/inbox/<id>.jpg.
 create table if not exists public.fk_photos (
   id uuid primary key default gen_random_uuid(),

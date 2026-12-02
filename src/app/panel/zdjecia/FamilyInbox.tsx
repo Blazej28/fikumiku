@@ -3,10 +3,12 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import type { InboxPhoto } from "@/lib/photoInbox";
 
+const CONTACT = "kontakt@fikumiku.studio";
+
 const MAX = 3;
 
-/** Photos sent by family: the mom picks up to 3 and Fiku turns them into a coloring book. */
-export default function FamilyInbox({ initial }: { initial: InboxPhoto[] }) {
+/** The mom's photo library (from family and from stories): she picks up to 3 and Fiku turns them into a coloring book. */
+export default function FamilyInbox({ initial, limit, myEmail, hasMailbox }: { initial: InboxPhoto[]; limit: number; myEmail: string; hasMailbox: boolean }) {
   const router = useRouter();
   const [photos, setPhotos] = useState(initial);
   const [picked, setPicked] = useState<string[]>([]);
@@ -45,13 +47,27 @@ export default function FamilyInbox({ initial }: { initial: InboxPhoto[] }) {
   return (
     <div className="card grid gap-4 p-6">
       <div>
-        <h2 className="text-xl font-black">👵 Zdjęcia od rodziny</h2>
+        <div className="flex flex-wrap items-baseline justify-between gap-2">
+          <h2 className="text-xl font-black">🖼️ Twoje zapisane zdjęcia</h2>
+          {limit > 0 && (
+            <span className={`text-sm font-bold ${photos.length >= limit ? "text-berry" : "text-muted"}`}>
+              {photos.length} / {limit} zdjęć
+            </span>
+          )}
+        </div>
         <p className="text-muted">
-          Zdjęcia, które bliscy wysłali na Twój adres. Fiku nic z nich nie rysuje sam: zaznacz do {MAX} zdjęć i kliknij „Zrób kolorowankę”. Zdjęcia same znikają po 30 dniach.
+          Zdjęcia od bliskich (wysłane na Twój adres) i te dodane do bajek. Fiku nic z nich nie rysuje sam: zaznacz do {MAX} zdjęć i kliknij „Zrób kolorowankę”. Zdjęcia zostają tu, dopóki ich nie usuniesz.
         </p>
+        {limit > 0 && photos.length >= limit && (
+          <p className="mt-2 rounded-2xl bg-berry/10 p-3 text-sm font-bold text-berry">
+            Osiągnięto limit {limit} zdjęć. Usuń niepotrzebne zdjęcia albo skontaktuj się z administracją: <a className="underline" href={`mailto:${CONTACT}`}>{CONTACT}</a>.
+          </p>
+        )}
       </div>
       {photos.length === 0 ? (
-        <p className="rounded-2xl bg-cream p-4 text-sm text-muted">Na razie pusto. Podaj swój adres cioci albo babci, a ich zdjęcia pojawią się tutaj.</p>
+        <p className="rounded-2xl bg-cream p-4 text-sm text-muted">
+          Na razie pusto. {hasMailbox ? "Podaj swój adres cioci albo babci, a ich zdjęcia pojawią się tutaj. " : ""}Zdjęcia dodane do bajki też tu trafią.
+        </p>
       ) : (
         <>
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
@@ -68,7 +84,7 @@ export default function FamilyInbox({ initial }: { initial: InboxPhoto[] }) {
                     {p.used_project_id && <span className="absolute bottom-2 left-2 rounded-full bg-white/90 px-2 text-xs font-bold">już użyte</span>}
                   </button>
                   <div className="grid gap-1 p-2 text-xs">
-                    <p className="truncate text-muted" title={p.from_email}>od {p.from_email}</p>
+                    <p className="truncate text-muted" title={p.from_email}>{p.from_email && p.from_email.toLowerCase() !== myEmail.toLowerCase() ? `od ${p.from_email}` : "dodane przez Ciebie"}</p>
                     <div className="flex justify-between">
                       <span className="text-muted">{new Date(p.created_at).toLocaleDateString("pl-PL", { day: "numeric", month: "short" })}</span>
                       <button type="button" onClick={() => remove(p.id)} className="font-bold text-muted hover:text-berry">Usuń</button>

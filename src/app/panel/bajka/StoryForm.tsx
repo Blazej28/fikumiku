@@ -93,7 +93,7 @@ export default function StoryForm({ kids, initialKid, mailbox, inbox }: { kids: 
         )}
         <div className="grid gap-3 rounded-2xl bg-cream p-4">
           <p className="font-bold">📷 Zdjęcia w bajce <span className="font-normal text-muted">(nieobowiązkowo, do {MAX_PHOTOS})</span></p>
-          <p className="text-sm text-muted">Wakacje, piesek, urodziny babci? Pierwsze strony bajki powstaną z tych zdjęć (zamienionych w kolorowanki), a Fiku wplecie je w opowieść. Zdjęcia kasujemy zaraz po narysowaniu stron.</p>
+          <p className="text-sm text-muted">Wakacje, piesek, urodziny babci? Pierwsze strony bajki powstaną z tych zdjęć (zamienionych w kolorowanki), a Fiku wplecie je w opowieść. Dodane zdjęcia zapisujemy w zakładce „Zdjęcia”, żeby można było użyć ich znowu (możesz je tam usunąć).</p>
           <label className={`btn-soft cursor-pointer justify-self-start ${photoCount >= MAX_PHOTOS ? "pointer-events-none opacity-50" : ""}`}>
             ⬆ Z pliku lub telefonu
             <input
@@ -120,7 +120,7 @@ export default function StoryForm({ kids, initialKid, mailbox, inbox }: { kids: 
           )}
           {inbox.length > 0 && (
             <div className="grid gap-2">
-              <p className="text-sm font-bold">Ze zdjęć od rodziny (przysłanych mailem)</p>
+              <p className="text-sm font-bold">Z Twoich zapisanych zdjęć (dodanych wcześniej i od rodziny)</p>
               <div className="flex flex-wrap gap-2">
                 {inbox.map((p) => {
                   const on = picked.includes(p.id);

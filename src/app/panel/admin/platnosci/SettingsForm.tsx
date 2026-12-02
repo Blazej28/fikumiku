@@ -100,6 +100,7 @@ export default function SettingsForm({ initial, avgImageCostUsd }: { initial: Bi
         {field("Abonament: kolorowanek w miesiącu", "sub_pages", "co miesiąc tyle kolorowanek trafia do piórnika, wg aktualnej ceny")}
         {field("Najmniejsze doładowanie (zł)", "min_topup_pln")}
         {field("Przyciski doładowań (zł)", "topup_options", "np. 20, 50, 100")}
+        {field("Limit zdjęć na mamę", "photo_limit", "tyle zdjęć mama może trzymać w zakładce „Zdjęcia” (własne z bajek i od rodziny); po przekroczeniu widzi prośbę o kontakt")}
       </div>
 
       <div className="rounded-2xl bg-grape-soft px-4 py-3 text-sm">
