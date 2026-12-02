@@ -31,6 +31,7 @@ export default function SettingsForm({ initial, avgImageCostUsd }: { initial: Bi
     return {
       cost, price, profit: netAfter - cost, marginReal: netAfter > 0 ? ((netAfter - cost) / netAfter) * 100 : 0,
       giftPln, giftPages, giftCostUsd: giftPages * n(s.est_image_cost_usd),
+      puzzle: (price * n(s.puzzle_price_percent)) / 100,
     };
   }, [s]);
 
@@ -39,9 +40,9 @@ export default function SettingsForm({ initial, avgImageCostUsd }: { initial: Bi
     setBusy(true);
     setMsg("");
     const res = await fetch("/api/admin/billing", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "settings", settings: s }) });
-    const data: { error?: string } = await res.json();
+    const data: { error?: string; warning?: string } = await res.json();
     setBusy(false);
-    setMsg(res.ok ? "Zapisane." : data.error ?? "Nie udało się.");
+    setMsg(res.ok ? data.warning ?? "Zapisane." : data.error ?? "Nie udało się.");
     if (res.ok) router.refresh();
   }
 
@@ -87,6 +88,7 @@ export default function SettingsForm({ initial, avgImageCostUsd }: { initial: Bi
         {field("VAT %", "vat_percent", "0, jeśli nie jesteś płatnikiem VAT")}
         {field("Prowizja płatności %", "fee_percent", "Stripe: BLIK / karta ok. 1,5–2,5%")}
         {field("Stała cena kolorowanki (zł)", "page_price_pln", "puste = liczona z prawdziwego kosztu")}
+        {field("Activity book: % ceny kolorowanki", "puzzle_price_percent", "za każdą stronę z zadaniami; 50 = połowa")}
         {field("Szacunkowy koszt obrazka ($)", "est_image_cost_usd", avgImageCostUsd ? `w tym miesiącu średnio $${avgImageCostUsd.toFixed(4)}` : undefined)}
         {field("Prezent na start (zł)", "signup_bonus_pln", "dla nowych kont, np. 2 zł na próbę")}
         {field("Bonus za polecenie (zł)", "referral_bonus_pln", "dla każdej z dwóch mam, po pierwszym doładowaniu poleconej")}
@@ -100,6 +102,8 @@ export default function SettingsForm({ initial, avgImageCostUsd }: { initial: Bi
         <br />
         Przykład: prezent za <b>$10</b> = <b>{zl(preview.giftPln)}</b> = <b>{preview.giftPages} kredek</b> (kolorowanek). Koszt AI dla Ciebie: ok.{" "}
         <b>${preview.giftCostUsd.toFixed(2)}</b>.
+        <br />
+        Activity book: strona z zadaniami kosztuje mamę <b>{zl(preview.puzzle)}</b> (Ciebie nic, bo zadania układa kod), np. 20 stron = <b>{zl(preview.puzzle * 20)}</b>.
       </div>
 
       <div className="flex items-center gap-3">
