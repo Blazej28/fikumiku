@@ -6,7 +6,7 @@ export default async function Projects({ searchParams }: { searchParams: Promise
   const sp = await searchParams;
   const store = await getStore(await requireUser());
   const [kids, all] = await Promise.all([store.listKids(), store.listProjects()]);
-  const tab = sp.zrodlo === "dzieci" ? "kid" : sp.zrodlo === "zdjecia" ? "mail" : "panel";
+  const tab = sp.zrodlo === "dzieci" ? "kid" : sp.zrodlo === "zdjecia" ? "mail" : sp.zrodlo === "booki" ? "book" : "panel";
   const inTab = all.filter((p) => p.source === tab);
   const list = sp.dziecko ? inTab.filter((p) => p.kid_id === sp.dziecko) : inTab;
 
@@ -14,14 +14,18 @@ export default async function Projects({ searchParams }: { searchParams: Promise
     { id: "panel", label: "Książeczki", href: "/panel/projekty", count: all.filter((p) => p.source === "panel").length },
     { id: "kid", label: "Od dzieci", href: "/panel/projekty?zrodlo=dzieci", count: all.filter((p) => p.source === "kid").length },
     { id: "mail", label: "Ze zdjęć", href: "/panel/projekty?zrodlo=zdjecia", count: all.filter((p) => p.source === "mail").length },
+    { id: "book", label: "Activity booki", href: "/panel/projekty?zrodlo=booki", count: all.filter((p) => p.source === "book").length },
   ];
-  const base = tab === "kid" ? "/panel/projekty?zrodlo=dzieci&" : tab === "mail" ? "/panel/projekty?zrodlo=zdjecia&" : "/panel/projekty?";
+  const base = tab === "kid" ? "/panel/projekty?zrodlo=dzieci&" : tab === "mail" ? "/panel/projekty?zrodlo=zdjecia&" : tab === "book" ? "/panel/projekty?zrodlo=booki&" : "/panel/projekty?";
 
   return (
     <div className="grid gap-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="text-3xl font-black">Projekty</h1>
-        <Link href="/panel/nowa" className="btn-primary">+ Nowa kolorowanka</Link>
+        <div className="flex flex-wrap gap-2">
+          <Link href="/panel/booki" className="btn-soft">+ Activity book</Link>
+          <Link href="/panel/nowa" className="btn-primary">+ Nowa kolorowanka</Link>
+        </div>
       </div>
 
       <div className="flex flex-wrap gap-x-6 border-b border-line">
@@ -31,7 +35,6 @@ export default async function Projects({ searchParams }: { searchParams: Promise
             <span className={`rounded-full px-2 text-xs ${tab === t.id ? "bg-grape-soft" : "bg-line"}`}>{t.count}</span>
           </Link>
         ))}
-        <span className="-mb-px flex items-center gap-2 px-1 pb-3 font-bold text-muted/60" title="Wkrótce">Activity booki <span className="rounded-full bg-line px-2 text-xs">wkrótce</span></span>
       </div>
 
       {kids.length > 0 && (
@@ -52,7 +55,10 @@ export default async function Projects({ searchParams }: { searchParams: Promise
           {list.map((p) => <ProjectCard key={p.id} p={p} kid={kids.find((k) => k.id === p.kid_id)} />)}
         </div>
       ) : (
-        <div className="card p-10 text-center text-muted">Tu jeszcze nic nie ma.</div>
+        <div className="card p-10 text-center text-muted">
+          Tu jeszcze nic nie ma.
+          {tab === "book" && <p className="mt-3"><Link href="/panel/booki" className="btn-primary">🧩 Utwórz pierwszy activity book</Link></p>}
+        </div>
       )}
     </div>
   );

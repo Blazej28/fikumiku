@@ -19,19 +19,25 @@ export function StatusBadge({ status }: { status: "done" | "working" | "error" |
 export default function ProjectCard({ p, kid }: { p: P; kid?: Kid }) {
   const style = getStyle(p.style_id);
   const status = p.cover ? "done" : "empty";
+  const isBook = p.source === "book";
+  const thumb = isBook ? `/api/books/${p.id}/svg?page=0&v=${encodeURIComponent(p.title + p.pageCount)}` : p.cover?.image_path ? `/api/files/${p.cover.image_path}?w=240` : null;
   return (
     <div className="card flex gap-4 overflow-hidden p-3 transition hover:border-grape">
       <Link href={`/panel/projekty/${p.id}`} className="grid h-32 w-24 shrink-0 place-items-center overflow-hidden rounded-2xl border border-line bg-white">
-        {p.cover?.image_path ? (
+        {thumb ? (
           // eslint-disable-next-line @next/next/no-img-element
-          <img src={`/api/files/${p.cover.image_path}?w=240`} alt="" className="h-full w-full object-contain" />
+          <img src={thumb} alt="" className="h-full w-full object-contain" />
         ) : (
           <span className="text-3xl">{style.emoji}</span>
         )}
       </Link>
       <div className="min-w-0 flex-1 py-1">
         <div className="flex flex-wrap items-center gap-2">
-          <span className="rounded-full bg-grape-soft px-3 py-1 text-xs font-bold text-grape">{style.emoji} {style.name}</span>
+          {isBook ? (
+            <span className="rounded-full bg-mint-soft px-3 py-1 text-xs font-bold text-mint">🧩 Activity book</span>
+          ) : (
+            <span className="rounded-full bg-grape-soft px-3 py-1 text-xs font-bold text-grape">{style.emoji} {style.name}</span>
+          )}
           <StatusBadge status={status} />
           {kid && <span className="rounded-full px-3 py-1 text-xs font-bold" style={{ background: kid.color + "33" }}>{kid.avatar} {kid.name}</span>}
         </div>
