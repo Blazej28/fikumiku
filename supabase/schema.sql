@@ -1,6 +1,7 @@
 -- Fikumiku database schema. Run once in Supabase → SQL Editor.
+-- Tables use the fk_ prefix so they can live next to other apps' tables.
 
-create table if not exists public.kids (
+create table if not exists public.fk_kids (
   id uuid primary key default gen_random_uuid(),
   user_id uuid not null default auth.uid() references auth.users on delete cascade,
   name text not null,
@@ -11,10 +12,10 @@ create table if not exists public.kids (
   created_at timestamptz not null default now()
 );
 
-create table if not exists public.projects (
+create table if not exists public.fk_projects (
   id uuid primary key default gen_random_uuid(),
   user_id uuid not null default auth.uid() references auth.users on delete cascade,
-  kid_id uuid references public.kids on delete set null,
+  kid_id uuid references public.fk_kids on delete set null,
   title text not null,
   theme text not null,
   style_id text not null,
@@ -25,9 +26,9 @@ create table if not exists public.projects (
   created_at timestamptz not null default now()
 );
 
-create table if not exists public.pages (
+create table if not exists public.fk_pages (
   id uuid primary key default gen_random_uuid(),
-  project_id uuid not null references public.projects on delete cascade,
+  project_id uuid not null references public.fk_projects on delete cascade,
   user_id uuid not null default auth.uid() references auth.users on delete cascade,
   position int not null,
   scene text not null,
@@ -39,31 +40,33 @@ create table if not exists public.pages (
   updated_at timestamptz not null default now()
 );
 
-create index if not exists projects_user_idx on public.projects (user_id, created_at desc);
-create index if not exists projects_kid_idx on public.projects (kid_id);
-create index if not exists pages_project_idx on public.pages (project_id, position);
+create index if not exists fk_projects_user_idx on public.fk_projects (user_id, created_at desc);
+create index if not exists fk_projects_kid_idx on public.fk_projects (kid_id);
+create index if not exists fk_pages_project_idx on public.fk_pages (project_id, position);
+create index if not exists fk_kids_user_idx on public.fk_kids (user_id);
+create index if not exists fk_pages_user_idx on public.fk_pages (user_id);
 
-alter table public.kids enable row level security;
-alter table public.projects enable row level security;
-alter table public.pages enable row level security;
+alter table public.fk_kids enable row level security;
+alter table public.fk_projects enable row level security;
+alter table public.fk_pages enable row level security;
 
 -- Every parent sees and changes only their own rows.
-create policy "own kids" on public.kids for all
+create policy "fk own kids" on public.fk_kids for all to authenticated
   using ((select auth.uid()) = user_id) with check ((select auth.uid()) = user_id);
-create policy "own projects" on public.projects for all
+create policy "fk own projects" on public.fk_projects for all to authenticated
   using ((select auth.uid()) = user_id) with check ((select auth.uid()) = user_id);
-create policy "own pages" on public.pages for all
+create policy "fk own pages" on public.fk_pages for all to authenticated
   using ((select auth.uid()) = user_id) with check ((select auth.uid()) = user_id);
 
 -- Private bucket for drawings; files live under <user id>/...
-insert into storage.buckets (id, name, public) values ('obrazki', 'obrazki', false)
+insert into storage.buckets (id, name, public) values ('fikumiku-obrazki', 'fikumiku-obrazki', false)
   on conflict (id) do nothing;
 
-create policy "own images read" on storage.objects for select
-  using (bucket_id = 'obrazki' and (storage.foldername(name))[1] = (select auth.uid())::text);
-create policy "own images insert" on storage.objects for insert
-  with check (bucket_id = 'obrazki' and (storage.foldername(name))[1] = (select auth.uid())::text);
-create policy "own images update" on storage.objects for update
-  using (bucket_id = 'obrazki' and (storage.foldername(name))[1] = (select auth.uid())::text);
-create policy "own images delete" on storage.objects for delete
-  using (bucket_id = 'obrazki' and (storage.foldername(name))[1] = (select auth.uid())::text);
+create policy "fk own images read" on storage.objects for select to authenticated
+  using (bucket_id = 'fikumiku-obrazki' and (storage.foldername(name))[1] = (select auth.uid())::text);
+create policy "fk own images insert" on storage.objects for insert to authenticated
+  with check (bucket_id = 'fikumiku-obrazki' and (storage.foldername(name))[1] = (select auth.uid())::text);
+create policy "fk own images update" on storage.objects for update to authenticated
+  using (bucket_id = 'fikumiku-obrazki' and (storage.foldername(name))[1] = (select auth.uid())::text);
+create policy "fk own images delete" on storage.objects for delete to authenticated
+  using (bucket_id = 'fikumiku-obrazki' and (storage.foldername(name))[1] = (select auth.uid())::text);

@@ -32,7 +32,7 @@ npm run dev
 
 ## Supabase
 
-1. Utwórz projekt i w SQL Editor uruchom `supabase/schema.sql` (tabele, RLS, prywatny bucket `obrazki`).
+1. Utwórz projekt i w SQL Editor uruchom `supabase/schema.sql` (tabele, RLS, prywatny bucket `fikumiku-obrazki`, tabele z przedrostkiem `fk_`).
 2. Authentication → URL Configuration: dodaj adres strony (np. `https://fikumiku.studio`) i `https://fikumiku.studio/auth/callback`.
 3. Opcjonalnie włącz logowanie Google w Authentication → Providers.
 4. Wpisz URL i anon key w zmiennych środowiskowych na Vercelu.
