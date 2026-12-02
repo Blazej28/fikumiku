@@ -8,6 +8,7 @@ export interface AppUser {
   id: string;
   email: string;
   name: string;
+  starter?: boolean; // starter examples already copied (Supabase app_metadata.fk_starter)
 }
 
 export interface Kid {
@@ -34,6 +35,7 @@ export interface ProjectOptions {
   story?: boolean; // a tale: each page.scene holds the story text printed under the picture
   allowText?: boolean; // education packs: big letters, numbers or words on the page
   book?: BookOptions; // activity books only
+  demo?: boolean; // starter example copied into every account ("Przykład")
 }
 
 export interface Project {

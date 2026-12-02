@@ -9,6 +9,7 @@ import { LocalStore, withDb } from "./store/local";
 import { SupabaseStore } from "./store/supabase";
 import type { Store } from "./store/types";
 import type { AppUser } from "./types";
+import { ensureStarter } from "./starter";
 
 const COOKIE = "fk_session";
 
@@ -34,6 +35,7 @@ export async function getUser(): Promise<AppUser | null> {
       id: data.user.id,
       email: data.user.email ?? "",
       name: (meta.name as string) || (meta.full_name as string) || (data.user.email ?? "").split("@")[0],
+      starter: Boolean(data.user.app_metadata?.fk_starter),
     };
   }
   const token = (await cookies()).get(COOKIE)?.value;
@@ -46,6 +48,7 @@ export async function getUser(): Promise<AppUser | null> {
 export async function requireUser(): Promise<AppUser> {
   const user = await getUser();
   if (!user) redirect("/logowanie");
+  await ensureStarter(user); // first visit: sample kids and example projects
   return user;
 }
 

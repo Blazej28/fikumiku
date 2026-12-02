@@ -10,9 +10,15 @@ export default async function ProjectPage({ params, searchParams }: { params: Pr
   const project = await store.getProject(id);
   if (!project) notFound();
   const [pages, kids] = await Promise.all([store.listPages(id), store.listKids()]);
-  if (project.source === "book" && project.options.book) return <BookView project={project} initialPages={pages} kid={kids.find((k) => k.id === project.kid_id)} pagePrice={await bookPagePrice(store)} />;
+  const demo = project.options.demo ? (
+    <p className="card border-dashed px-5 py-3 text-sm font-bold">
+      To przykład na start: tak może wyglądać Twój projekt. Możesz go pobrać, zmieniać albo usunąć.
+    </p>
+  ) : null;
+  if (project.source === "book" && project.options.book) return <div className="grid gap-6">{demo}<BookView project={project} initialPages={pages} kid={kids.find((k) => k.id === project.kid_id)} pagePrice={await bookPagePrice(store)} /></div>;
   return (
     <div className="grid gap-6">
+      {demo}
       <ProjectView project={project} initialPages={pages} kid={kids.find((k) => k.id === project.kid_id)} autostart={(await searchParams).start === "1"} />
       <div className="card flex items-center gap-4 border-dashed p-5">
         <span className="text-4xl">📦</span>
