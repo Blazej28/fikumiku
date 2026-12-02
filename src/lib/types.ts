@@ -26,6 +26,7 @@ export interface ProjectOptions {
   blankBacks: boolean; // every other page blank
   border: number; // 0 = none, 1–5 thickness
   instructions: string; // applies to every page
+  allowText?: boolean; // education packs: big letters, numbers or words on the page
   book?: BookOptions; // activity books only
 }
 
