@@ -15,7 +15,7 @@ function Row({ ok, title, text }: { ok: boolean; title: string; text: string }) 
 
 export default async function Settings() {
   const user = await requireUser();
-  const provider = { demo: "rysunki próbne (bez AI)", openai: `OpenAI ${config.openaiImageModel}`, replicate: `Replicate ${config.replicateModel}` }[config.imageProvider];
+  const provider = { demo: "rysunki próbne (bez AI)", openai: `OpenAI ${config.openaiImageModel}`, replicate: `Replicate ${config.replicateModel}`, recraft: `Recraft ${config.recraftModel}` }[config.imageProvider];
   return (
     <div className="grid max-w-3xl gap-5">
       <h1 className="text-3xl font-black">Ustawienia</h1>

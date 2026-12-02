@@ -15,8 +15,9 @@ Bez żadnych kluczy aplikacja działa w **trybie próbnym**: konta i obrazki w f
 | Zmienna | Po co |
 |---|---|
 | `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Konta mam, baza i obrazki w Supabase |
-| `IMAGE_PROVIDER` | `demo`, `openai` albo `replicate` |
+| `IMAGE_PROVIDER` | `demo`, `openai`, `recraft` albo `replicate` |
 | `OPENAI_API_KEY`, `OPENAI_IMAGE_MODEL` | Rysowanie przez OpenAI (domyślnie `gpt-image-2.6-flare`) |
+| `RECRAFT_API_TOKEN`, `RECRAFT_MODEL` | Rysowanie przez Recraft (domyślnie `recraftv4_1`, $0,035/obrazek; `recraftv4_1_vector` $0,08). Koszt z odpowiedzi API trafia do licznika |
 | `REPLICATE_API_TOKEN`, `REPLICATE_MODEL` | Rysowanie przez Replicate (domyślnie FLUX schnell) |
 | `ANTHROPIC_API_KEY`, `CLAUDE_MODEL` | Rozmowa z Fiku i planowanie stron książeczki |
 | `SESSION_SECRET` | Tylko tryb próbny: podpis ciasteczka sesji |

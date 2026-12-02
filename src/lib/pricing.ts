@@ -23,3 +23,24 @@ export function openaiImageCost(usage: { input_tokens?: number; output_tokens?: 
 }
 
 export const replicateImageCost = () => num(process.env.REPLICATE_PRICE_PER_IMAGE, 0.003);
+
+// Recraft list prices (USD per image) for when a response does not report its cost.
+const RECRAFT_PRICES: Record<string, number> = {
+  recraftv4_1: 0.035,
+  recraftv4_1_vector: 0.08,
+  recraftv4_1_pro: 0.21,
+  recraftv4_1_pro_vector: 0.3,
+  recraftv4_1_flash: 0.007,
+  recraftv4: 0.04,
+  recraftv4_vector: 0.08,
+  recraftv3: 0.04,
+  recraftv3_vector: 0.08,
+  recraftv2: 0.022,
+  recraftv2_vector: 0.044,
+};
+
+/** Recraft returns the units it charged (1,000 units = $1); otherwise use the list price. */
+export function recraftImageCost(model: string, credits?: number): number {
+  if (typeof credits === "number" && credits > 0) return credits / 1000;
+  return num(process.env.RECRAFT_PRICE_PER_IMAGE, RECRAFT_PRICES[model] ?? 0.04);
+}
