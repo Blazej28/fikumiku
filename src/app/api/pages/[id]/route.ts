@@ -23,7 +23,8 @@ export const PATCH = withUser<{ id: string }>(async (req, { store }, { id }) => 
   const { scene } = body;
   const text = String(scene ?? "").trim().slice(0, 600);
   if (!text) return fail("Opisz, co ma być na stronie.");
-  await store.updatePage(id, { scene: text, prompt_en: null });
+  // A story page drawn from a photo keeps its photo when only the text changes.
+  await store.updatePage(id, { scene: text, prompt_en: page.prompt_en?.startsWith("photo:") ? page.prompt_en : null });
   return json({ ok: true });
 });
 
