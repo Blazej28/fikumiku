@@ -2,20 +2,23 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { Kid } from "@/lib/types";
 
-interface Item {
+export interface Item {
   id: string;
   kid_id: string | null;
   image_path: string;
   caption: string;
   taken_on: string;
+  /** Coloured on screen in kid mode (fk_artworks), not a photo of a paper page. */
+  screen?: boolean;
+  version?: string;
 }
 
 const MONTHS = ["Styczeń", "Luty", "Marzec", "Kwiecień", "Maj", "Czerwiec", "Lipiec", "Sierpień", "Wrzesień", "Październik", "Listopad", "Grudzień"];
 const works = (n: number) => (n === 1 ? "praca" : [2, 3, 4].includes(n % 10) && ![12, 13, 14].includes(n % 100) ? "prace" : "prac");
 const today = () => new Date().toISOString().slice(0, 10);
 
-export default function Gallery({ kids, enabled }: { kids: Kid[]; enabled: boolean }) {
-  const [items, setItems] = useState<Item[]>([]);
+export default function Gallery({ kids, enabled, screen = [] }: { kids: Kid[]; enabled: boolean; screen?: Item[] }) {
+  const [items, setItems] = useState<Item[]>(screen);
   const [loaded, setLoaded] = useState(false);
   const [kidFilter, setKidFilter] = useState("");
   const [year, setYear] = useState(new Date().getFullYear());
@@ -30,9 +33,10 @@ export default function Gallery({ kids, enabled }: { kids: Kid[]; enabled: boole
     if (!enabled) return;
     fetch("/api/gallery")
       .then(async (r) => (r.ok ? r.json() : Promise.reject((await r.json()).error)))
-      .then(setItems)
+      .then((photos: Item[]) => setItems([...photos, ...screen].sort((a, b) => b.taken_on.localeCompare(a.taken_on))))
       .catch((e) => setError(String(e)))
       .finally(() => setLoaded(true));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [enabled]);
 
   const years = useMemo(() => {
@@ -76,9 +80,9 @@ export default function Gallery({ kids, enabled }: { kids: Kid[]; enabled: boole
   }
 
   async function remove(it: Item) {
-    if (!window.confirm("Usunąć to zdjęcie z galerii?")) return;
+    if (!window.confirm(it.screen ? "Usunąć tę pracę z galerii?" : "Usunąć to zdjęcie z galerii?")) return;
     setItems((xs) => xs.filter((x) => x.id !== it.id));
-    await fetch(`/api/gallery/${it.id}`, { method: "DELETE" });
+    await fetch(it.screen ? `/api/artworks/${it.id}` : `/api/gallery/${it.id}`, { method: "DELETE" });
   }
 
   if (!enabled) {
@@ -94,7 +98,7 @@ export default function Gallery({ kids, enabled }: { kids: Kid[]; enabled: boole
     <div className="grid gap-6">
       <div>
         <h1 className="text-3xl font-black">Galeria prac 🖼️</h1>
-        <p className="mt-1 text-muted">Zrób telefonem zdjęcie pokolorowanej strony. Na koniec roku pobierzesz z nich album w PDF do druku.</p>
+        <p className="mt-1 text-muted">Zrób telefonem zdjęcie pokolorowanej strony. Prace pokolorowane palcem na tablecie (🖍️ „Koloruj tutaj” w trybie dziecka) trafiają tu same. Na koniec roku pobierzesz z nich album w PDF do druku.</p>
       </div>
 
       <form onSubmit={upload} className="card grid gap-4 p-5">
@@ -137,16 +141,21 @@ export default function Gallery({ kids, enabled }: { kids: Kid[]; enabled: boole
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
             {g.list.map((it) => {
               const kid = kidOf(it.kid_id);
+              const v = it.version ? `&v=${encodeURIComponent(it.version)}` : "";
               return (
                 <figure key={it.id} className="card overflow-hidden">
                   {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img src={`/api/files/${it.image_path}?w=600`} alt={it.caption || "Pokolorowana praca"} className="aspect-[3/4] w-full bg-cream object-cover" loading="lazy" />
+                  <img src={`/api/files/${it.image_path}?w=600${v}`} alt={it.caption || "Pokolorowana praca"} className={`aspect-[3/4] w-full bg-cream ${it.screen ? "bg-white object-contain" : "object-cover"}`} loading="lazy" />
                   <figcaption className="grid gap-1 p-3 text-sm">
                     <span className="font-bold">{it.caption || "Bez podpisu"}</span>
-                    <span className="text-muted">{kid ? `${kid.avatar} ${kid.name} · ` : ""}{it.taken_on.split("-").reverse().join(".")}</span>
+                    <span className="text-muted">{it.screen ? "🖍️ z ekranu · " : ""}{kid ? `${kid.avatar} ${kid.name} · ` : ""}{it.taken_on.split("-").reverse().join(".")}</span>
                     <span className="flex gap-3 text-xs font-bold text-grape">
-                      <button type="button" onClick={() => rename(it)}>✎ Podpis</button>
-                      <a href={`/api/files/${it.image_path}?download=1`}>Pobierz</a>
+                      {it.screen ? (
+                        <a href={`/dziecko/${it.kid_id}/koloruj?praca=${it.id}`}>🖍️ Dokończ</a>
+                      ) : (
+                        <button type="button" onClick={() => rename(it)}>✎ Podpis</button>
+                      )}
+                      <a href={`/api/files/${it.image_path}?download=1${v}`}>Pobierz</a>
                       <button type="button" onClick={() => remove(it)} className="text-berry">Usuń</button>
                     </span>
                   </figcaption>

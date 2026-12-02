@@ -19,6 +19,12 @@ const PATHS: Record<string, React.ReactNode> = {
       <circle cx="12" cy="13.5" r="3.5" />
     </>
   ),
+  book: (
+    <>
+      <path d="M12 6.5C10 5 7 4.5 3.5 5v13.5c3.5-.5 6.5 0 8.5 1.5 2-1.5 5-2 8.5-1.5V5C17 4.5 14 5 12 6.5Z" />
+      <path d="M12 6.5V20" />
+    </>
+  ),
   books: (
     <>
       <path d="M4 19.5V5a1.5 1.5 0 0 1 1.5-1.5H8A1.5 1.5 0 0 1 9.5 5v14.5" />

@@ -8,7 +8,24 @@ import type { Project } from "./types";
 
 const PT = 72; // points per inch
 
-export async function buildPdf(project: Project, images: Buffer[], opts: { subtitle?: string } = {}): Promise<Uint8Array> {
+type Font = { widthOfTextAtSize(text: string, size: number): number };
+
+/** Breaks text into lines that fit the width. */
+function wrap(text: string, font: Font, size: number, width: number): string[] {
+  const lines: string[] = [];
+  let line = "";
+  for (const word of text.replace(/\s+/g, " ").split(" ")) {
+    const next = line ? `${line} ${word}` : word;
+    if (line && font.widthOfTextAtSize(next, size) > width) {
+      lines.push(line);
+      line = word;
+    } else line = next;
+  }
+  if (line) lines.push(line);
+  return lines;
+}
+
+export async function buildPdf(project: Project, images: Buffer[], opts: { subtitle?: string; texts?: string[] } = {}): Promise<Uint8Array> {
   const f = formatInfo(project.format);
   const W = f.widthIn * PT;
   const H = f.heightIn * PT;
@@ -41,7 +58,7 @@ export async function buildPdf(project: Project, images: Buffer[], opts: { subti
     if (project.options.blankBacks) doc.addPage([W, H]);
   }
 
-  for (const img of images) {
+  for (const [i, img] of images.entries()) {
     const png = await doc.embedPng(img);
     // A landscape drawing gets a landscape sheet (and the other way round).
     const wide = png.width > png.height;
@@ -49,11 +66,22 @@ export async function buildPdf(project: Project, images: Buffer[], opts: { subti
     const page = doc.addPage([PW, PH]);
     borderOn(page, PW, PH);
     const boxW = PW - 2 * m;
-    const boxH = PH - 2 * m;
+    // A tale prints its text under the picture.
+    const text = opts.texts?.[i]?.trim();
+    const size = 15;
+    const lineH = size * 1.4;
+    const lines = text ? wrap(text, font, size, boxW) : [];
+    const textH = lines.length ? lines.length * lineH + 16 : 0;
+    const boxH = PH - 2 * m - textH;
     const scale = Math.min(boxW / png.width, boxH / png.height);
     const w = png.width * scale;
     const h = png.height * scale;
-    page.drawImage(png, { x: (PW - w) / 2, y: (PH - h) / 2, width: w, height: h });
+    if (lines.length) {
+      page.drawImage(png, { x: (PW - w) / 2, y: PH - m - h, width: w, height: h });
+      lines.forEach((ln, j) => page.drawText(ln, { x: m, y: PH - m - h - 16 - size - j * lineH, size, font, color: rgb(0.1, 0.1, 0.1) }));
+    } else {
+      page.drawImage(png, { x: (PW - w) / 2, y: (PH - h) / 2, width: w, height: h });
+    }
     if (project.options.blankBacks) doc.addPage([PW, PH]);
   }
 

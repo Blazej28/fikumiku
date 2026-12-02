@@ -1,3 +1,4 @@
+import sharp from "sharp";
 import { withUser, fail } from "@/lib/api";
 import { supabaseServer } from "@/lib/supabase/server";
 import { buildAlbum, type AlbumPhoto } from "@/lib/album";
@@ -15,14 +16,25 @@ export const GET = withUser(async (req, { user, store }) => {
   if (kidId) q = q.eq("kid_id", kidId);
   const { data, error } = await q;
   if (error) throw new Error(error.message);
-  if (!data?.length) return fail(`W ${year} roku nie ma jeszcze zdjęć w galerii.`, 404);
+  // Plus the pictures coloured on screen in kid mode.
+  const arts = (await store.listArtworks({ kidId: kidId ?? undefined, limit: 1000 }).catch(() => []))
+    .filter((a) => a.updated_at.startsWith(String(year)));
+  const rows = [
+    ...(data ?? []).map((r) => ({ path: r.image_path as string, caption: r.caption as string, takenOn: r.taken_on as string, kid: r.kid_id as string | null, png: false })),
+    ...arts.map((a) => ({ path: a.image_path, caption: a.title, takenOn: a.updated_at.slice(0, 10), kid: a.kid_id as string | null, png: true })),
+  ]
+    .sort((a, b) => a.takenOn.localeCompare(b.takenOn))
+    .slice(0, MAX_PAGES);
+  if (!rows.length) return fail(`W ${year} roku nie ma jeszcze prac w galerii.`, 404);
 
   const kids = await store.listKids();
   const kidName = (id: string | null) => kids.find((k) => k.id === id)?.name;
   const photos: AlbumPhoto[] = [];
-  for (const r of data) {
-    const jpg = await store.getImage(r.image_path);
-    if (jpg) photos.push({ jpg, caption: r.caption, takenOn: r.taken_on, kidName: kidId ? undefined : kidName(r.kid_id) });
+  for (const r of rows) {
+    const raw = await store.getImage(r.path);
+    if (!raw) continue;
+    const jpg = r.png ? await sharp(raw).flatten({ background: "#ffffff" }).jpeg({ quality: 90 }).toBuffer() : raw;
+    photos.push({ jpg, caption: r.caption, takenOn: r.takenOn, kidName: kidId ? undefined : kidName(r.kid) });
   }
   const who = kidId ? kidName(kidId) : null;
   const title = who ? `${who}: album ${year}` : `Nasze kolorowanki ${year}`;

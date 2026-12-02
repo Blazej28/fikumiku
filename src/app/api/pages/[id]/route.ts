@@ -21,7 +21,7 @@ export const PATCH = withUser<{ id: string }>(async (req, { store }, { id }) => 
     return json({ ok: true, image_path: next });
   }
   const { scene } = body;
-  const text = String(scene ?? "").trim().slice(0, 300);
+  const text = String(scene ?? "").trim().slice(0, 600);
   if (!text) return fail("Opisz, co ma być na stronie.");
   await store.updatePage(id, { scene: text, prompt_en: null });
   return json({ ok: true });

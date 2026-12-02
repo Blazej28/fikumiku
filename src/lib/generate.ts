@@ -4,6 +4,7 @@ import sharp from "sharp";
 import { buildImagePrompt } from "./styles";
 import { generateImage } from "./images/providers";
 import { toPrintableLineArt } from "./images/process";
+import { addNameBanner } from "./images/nameBanner";
 import { isLandscape } from "./formats";
 import { sceneToEnglish } from "./ai";
 import { setUsageMeta } from "./usage";
@@ -35,7 +36,8 @@ export async function generatePage(store: Store, page: Page): Promise<Page> {
       if (meta?.width && meta.height) format = meta.width > meta.height ? "a4-poziomo" : "a4";
     }
     const raw = await generateImage({ prompt, portrait: format !== "square", landscape: isLandscape(format), seed: page.id + Date.now() });
-    const png = await toPrintableLineArt(raw, format);
+    let png = await toPrintableLineArt(raw, format);
+    if (project.options.nameOnPage) png = await addNameBanner(png, project.options.nameOnPage, format);
     const imagePath = `${project.id}/${page.id}-${randomUUID().slice(0, 8)}.png`;
     await store.putImage(imagePath, png);
     if (page.image_path) await store.deleteImages([page.image_path]).catch(() => undefined);
