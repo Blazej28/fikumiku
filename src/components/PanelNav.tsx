@@ -29,7 +29,7 @@ const GROUPS: { title: string; items: Item[] }[] = [
   {
     title: "Konto",
     items: [
-      { href: "/panel/portfel", label: "Portfel", icon: "wallet" },
+      { href: "/panel/piornik", label: "Piórnik", icon: "pencil" },
       { href: "/panel/ustawienia", label: "Ustawienia", icon: "settings" },
     ],
   },

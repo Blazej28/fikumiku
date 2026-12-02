@@ -119,7 +119,7 @@ export async function handleInbound(mail: ReceivedEmail) {
   if (noFunds) {
     await reply(
       "Kolorowanka ze zdjęcia czeka na doładowanie",
-      noticeMailHtml(name, `${noFunds} Doładujesz go na ${SITE}/panel/portfel, a potem wyślij zdjęcie jeszcze raz.`, mailbox),
+      noticeMailHtml(name, `${noFunds} Kredki doładujesz na ${SITE}/panel/piornik, a potem wyślij zdjęcie jeszcze raz.`, mailbox),
     );
     await mark({ user_id: user.id, status: "no-funds" });
     return;
