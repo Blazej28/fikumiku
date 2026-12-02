@@ -1,9 +1,7 @@
 "use client";
 import { useState } from "react";
 
-const count = (pln: number, price: number) => (price > 0 ? Math.floor(pln / price + 1e-9) : 0);
-
-export default function TopUp({ options, min, ready, pricePerKredka }: { options: number[]; min: number; ready: boolean; pricePerKredka: number }) {
+export default function TopUp({ options, min, ready }: { options: number[]; min: number; ready: boolean }) {
   const [own, setOwn] = useState("");
   const [busy, setBusy] = useState<number | null>(null);
   const [error, setError] = useState("");
@@ -32,7 +30,7 @@ export default function TopUp({ options, min, ready, pricePerKredka }: { options
       <div className="flex flex-wrap gap-3">
         {options.map((a) => (
           <button key={a} className="btn-primary flex-col !gap-0 text-lg" disabled={busy !== null} onClick={() => pay(a)}>
-            {busy === a ? "Otwieram…" : <>🖍️ {count(a, pricePerKredka)} kredek<span className="text-xs font-bold opacity-80">{a} zł</span></>}
+            {busy === a ? "Otwieram…" : <>🖍️ {a} kredek<span className="text-xs font-bold opacity-80">{a} zł</span></>}
           </button>
         ))}
       </div>
@@ -42,12 +40,12 @@ export default function TopUp({ options, min, ready, pricePerKredka }: { options
           e.preventDefault();
           const n = Math.round(Number(own));
           if (n >= min) pay(n);
-          else setError(`Najmniejsze doładowanie to ${min} zł.`);
+          else setError(`Najmniej można kupić ${min} kredek.`);
         }}
       >
-        <input className="input w-32" inputMode="numeric" placeholder="inna kwota" value={own} onChange={(e) => setOwn(e.target.value.replace(/[^\d]/g, ""))} aria-label="Inna kwota w zł" />
-        <span className="text-muted">zł</span>
-        <button className="btn-soft" disabled={busy !== null || !own}>Kup {own ? `${count(Number(own), pricePerKredka)} kredek` : "kredki"}</button>
+        <input className="input w-32" inputMode="numeric" placeholder="ile kredek" value={own} onChange={(e) => setOwn(e.target.value.replace(/[^\d]/g, ""))} aria-label="Ile kredek (1 kredka = 1 zł)" />
+        <span className="text-muted">kredek = zł</span>
+        <button className="btn-soft" disabled={busy !== null || !own}>Kup {own ? `${own} kredek` : "kredki"}</button>
       </form>
       <p className="text-sm text-muted">Płacisz BLIK-iem, przelewem (Przelewy24) albo kartą na bezpiecznej stronie Stripe.</p>
       {error && <p className="text-sm font-bold text-berry">{error}</p>}

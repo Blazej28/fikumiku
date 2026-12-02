@@ -86,16 +86,40 @@ export function priceFor(s: BillingSettings, costUsd: number, kind: "image" | "t
 /** What one coloring page costs a mom (PLN, gross). */
 export const pagePrice = (s: BillingSettings) => priceFor(s, s.est_image_cost_usd, "image");
 
-/** Credits ("kredki"): 1 kredka = 1 coloring page at the current price. */
-export const credits = (s: BillingSettings, balancePln: number) => {
-  const p = pagePrice(s);
-  return p > 0 ? Math.max(0, Math.floor(balancePln / p + 1e-9)) : 0;
-};
-
+/**
+ * Kredki are Fikumiku's tokens: 1 kredka = 1 zł (gross). Amounts may be
+ * fractional (a coloring page costs e.g. 0,26 kredki), so the wallet's PLN
+ * balance is the kredki balance.
+ */
 export function kredki(n: number) {
-  const last = n % 10, lastTwo = n % 100;
-  const word = n === 1 ? "kredka" : last >= 2 && last <= 4 && (lastTwo < 12 || lastTwo > 14) ? "kredki" : "kredek";
-  return `${n} ${word}`;
+  const r = Math.round(n * 100) / 100;
+  if (!Number.isInteger(r)) return `${r.toLocaleString("pl-PL", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} kredki`;
+  const last = r % 10, lastTwo = r % 100;
+  const word = r === 1 ? "kredka" : last >= 2 && last <= 4 && (lastTwo < 12 || lastTwo > 14) ? "kredki" : "kredek";
+  return `${r} ${word}`;
+}
+
+export interface UsageSummary {
+  week: number;
+  month: number;
+  total: number;
+}
+
+/** Kredki used (charges) this week (from Monday), this month and in total. */
+export async function usageSummary(sb: SupabaseClient, userId: string): Promise<UsageSummary> {
+  const { data } = await sb.from("fk_wallet_tx").select("amount_pln, created_at").eq("user_id", userId).eq("kind", "charge").limit(100000);
+  const now = new Date();
+  const month = new Date(now.getFullYear(), now.getMonth(), 1);
+  const week = new Date(now.getFullYear(), now.getMonth(), now.getDate() - ((now.getDay() + 6) % 7));
+  const out = { week: 0, month: 0, total: 0 };
+  for (const t of (data ?? []) as { amount_pln: number; created_at: string }[]) {
+    const used = -Number(t.amount_pln);
+    const at = new Date(t.created_at);
+    out.total += used;
+    if (at >= month) out.month += used;
+    if (at >= week) out.week += used;
+  }
+  return out;
 }
 
 export const zl = (v: number, digits = 2) =>
@@ -155,9 +179,8 @@ export async function fundsProblem(opts: { pages: number; userId?: string; email
   if (!w || w.free) return null;
   const need = opts.pages * pagePrice(s);
   if (w.balance_pln <= 0 || w.balance_pln + 0.0001 < need) {
-    const have = credits(s, w.balance_pln);
     return opts.pages > 1
-      ? `Na ${opts.pages} kolorowanek potrzeba ${kredki(opts.pages)}, a w piórniku ${have === 1 ? "jest" : "są"} ${kredki(have)}. Doładuj piórnik.`
+      ? `Na ${opts.pages} kolorowanek potrzeba ok. ${kredki(need)}, a w piórniku zostało ${kredki(Math.max(w.balance_pln, 0))}. Doładuj piórnik.`
       : `W piórniku skończyły się kredki. Doładuj piórnik, a Fiku od razu narysuje.`;
   }
   return null;

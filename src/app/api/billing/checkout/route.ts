@@ -1,5 +1,5 @@
 import { withUser, json, fail } from "@/lib/api";
-import { billingAvailable, credits, getSettings, kredki } from "@/lib/billing";
+import { billingAvailable, getSettings, kredki } from "@/lib/billing";
 import { stripe, stripeReady } from "@/lib/stripe";
 
 const MAX_TOPUP = 1000;
@@ -28,7 +28,7 @@ export const POST = withUser(async (req, { user }) => {
         price_data: {
           currency: "pln",
           unit_amount: amount * 100,
-          product_data: { name: `Kredki Fikumiku: ${kredki(credits(settings, amount))} (${amount} zł)` },
+          product_data: { name: `Kredki Fikumiku: ${kredki(amount)}` },
         },
       },
     ],

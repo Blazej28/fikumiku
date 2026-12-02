@@ -1,5 +1,5 @@
 import { requireUser } from "@/lib/auth";
-import { billingAvailable, credits, getSettings, kredki, myWallet, pagePrice, zl, type WalletTx } from "@/lib/billing";
+import { billingAvailable, getSettings, kredki, myWallet, pagePrice, usageSummary, type WalletTx } from "@/lib/billing";
 import { stripeReady } from "@/lib/stripe";
 import { supabaseServer } from "@/lib/supabase/server";
 import TopUp from "./TopUp";
@@ -9,9 +9,19 @@ export const dynamic = "force-dynamic";
 
 const KIND: Record<WalletTx["kind"], string> = { topup: "💳", charge: "🖍️", bonus: "🎁", adjust: "✏️", refund: "↩️" };
 
-// Kredki are Fikumiku's tokens: 1 kredka = 1 coloring page. Money is kept in PLN
-// underneath; here everything is shown in kredki.
-const fmt = (n: number) => n.toLocaleString("pl-PL", { minimumFractionDigits: 0, maximumFractionDigits: Math.abs(n) < 1 ? 2 : 1 });
+// Kredki are Fikumiku's tokens: 1 kredka = 1 zł. In the test phase the piórnik
+// shows how many were used; once blocking is on it also shows what is left.
+const num = (n: number) => n.toLocaleString("pl-PL", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+function Stat({ label, value, strong = false }: { label: string; value: number; strong?: boolean }) {
+  return (
+    <div className={`card p-5 ${strong ? "bg-grape-soft" : ""}`}>
+      <p className="text-sm font-bold text-muted">{label}</p>
+      <p className="mt-1 text-3xl font-black">🖍️ {num(value)}</p>
+      <p className="text-sm text-muted">kredek</p>
+    </div>
+  );
+}
 
 export default async function Pencilcase({ searchParams }: { searchParams: Promise<{ wplata?: string }> }) {
   const user = await requireUser();
@@ -28,13 +38,14 @@ export default async function Pencilcase({ searchParams }: { searchParams: Promi
   }
 
   const sb = await supabaseServer();
-  const wallet = await myWallet(sb);
-  const { data } = await sb.from("fk_wallet_tx").select("*").eq("user_id", user.id).order("created_at", { ascending: false }).limit(60);
+  const [wallet, used, { data }] = await Promise.all([
+    myWallet(sb),
+    usageSummary(sb, user.id),
+    sb.from("fk_wallet_tx").select("*").eq("user_id", user.id).order("created_at", { ascending: false }).limit(60),
+  ]);
   const history = (data ?? []) as WalletTx[];
-  const price = pagePrice(settings);
-  const balance = wallet?.balance_pln ?? 0;
-  const left = credits(settings, balance);
-  const inKredki = (pln: number) => (price > 0 ? pln / price : 0);
+  const prepaid = settings.blocking && !wallet?.free;
+  const left = Math.max(wallet?.balance_pln ?? 0, 0);
 
   return (
     <div className="grid gap-5">
@@ -44,29 +55,35 @@ export default async function Pencilcase({ searchParams }: { searchParams: Promi
       )}
       {wplata === "anulowana" && <p className="rounded-2xl bg-sun/30 px-4 py-3">Płatność anulowana, nic nie pobraliśmy.</p>}
 
-      <div className="grid gap-4 sm:grid-cols-2">
+      {prepaid && (
         <div className="card p-6">
-          <p className="text-sm font-bold text-muted">W piórniku</p>
-          {wallet?.free ? (
-            <p className="mt-1 text-4xl font-black">🖍️ bez limitu</p>
-          ) : (
-            <p className={`mt-1 text-4xl font-black ${left <= 0 ? "text-berry" : ""}`}>🖍️ {kredki(left)}</p>
-          )}
-          {!settings.blocking && <p className="mt-2 text-sm font-bold text-grape">Wersja testowa: rysujesz bez limitu, a licznik tylko pokazuje zużycie.</p>}
+          <p className="text-sm font-bold text-muted">Zostało w piórniku</p>
+          <p className={`mt-1 text-4xl font-black ${left < 1 ? "text-berry" : ""}`}>🖍️ {kredki(left)}</p>
         </div>
-        <div className="card p-6">
-          <p className="text-sm font-bold text-muted">Jak to działa</p>
-          <p className="mt-1 text-2xl font-black">1 kredka = 1 kolorowanka</p>
-          <p className="text-sm text-muted">
-            Kredka kosztuje ok. {zl(price)}. Rozmowa z Fiku zużywa tylko okruszki kredki. Bez abonamentu: płacisz za to, co narysujecie.
-          </p>
+      )}
+
+      <div>
+        <h2 className="mb-3 text-lg font-black">Zużyte kredki</h2>
+        <div className="grid gap-4 sm:grid-cols-3">
+          <Stat label="W tym tygodniu" value={used.week} />
+          <Stat label="W tym miesiącu" value={used.month} strong />
+          <Stat label="Od początku" value={used.total} />
         </div>
+        {!prepaid && <p className="mt-3 text-sm font-bold text-grape">Wersja testowa: rysujecie bez limitu, a piórnik pokazuje, ile kredek zużyliście.</p>}
       </div>
 
-      {!wallet?.free && (
+      <div className="card p-6">
+        <p className="text-sm font-bold text-muted">Jak to działa</p>
+        <p className="mt-1 text-xl font-black">1 kredka = 1 zł</p>
+        <p className="text-sm text-muted">
+          Kolorowanka zużywa ok. {kredki(pagePrice(settings))}, a rozmowa z Fiku tylko okruszki kredki. Bez abonamentu: liczy się tylko to, co narysujecie.
+        </p>
+      </div>
+
+      {prepaid && (
         <div className="card grid gap-3 p-6">
           <h2 className="text-lg font-black">Dokup kredki</h2>
-          <TopUp options={settings.topup_options} min={settings.min_topup_pln} ready={stripeReady()} pricePerKredka={price} />
+          <TopUp options={settings.topup_options} min={settings.min_topup_pln} ready={stripeReady()} />
         </div>
       )}
 
@@ -79,18 +96,17 @@ export default async function Pencilcase({ searchParams }: { searchParams: Promi
             <table className="mt-3 w-full text-sm">
               <tbody>
                 {history.map((t) => {
-                  const k = inKredki(Number(t.amount_pln));
+                  const k = Number(t.amount_pln);
                   return (
                     <tr key={t.id} className="border-t border-line">
                       <td className="whitespace-nowrap px-5 py-2 text-muted">
                         {new Date(t.created_at).toLocaleString("pl-PL", { timeZone: "Europe/Warsaw", day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" })}
                       </td>
                       <td className="px-3 py-2">{KIND[t.kind]} {t.note}</td>
-                      <td className={`whitespace-nowrap px-3 py-2 text-right font-bold ${k > 0 ? "text-mint" : ""}`}>
+                      <td className={`whitespace-nowrap px-5 py-2 text-right font-bold ${k > 0 ? "text-mint" : ""}`}>
                         {k > 0 ? "+" : "−"}
-                        {Math.abs(k) < 0.01 ? "<0,01" : fmt(Math.abs(k))} kr.
+                        {Math.abs(k) < 0.01 ? "<0,01" : num(Math.abs(k))}
                       </td>
-                      <td className="whitespace-nowrap px-5 py-2 text-right text-muted">{fmt(Math.max(0, inKredki(Number(t.balance_after))))} kr.</td>
                     </tr>
                   );
                 })}

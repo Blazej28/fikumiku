@@ -31,11 +31,11 @@ export default function Wallets({ wallets, usdPln, pagePrice }: { wallets: Admin
     const res = await fetch("/api/admin/billing", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ action: "grant", email: gEmail, amount_pln: gPln.toFixed(2), note: `Prezent od Fikumiku (${gPages} kredek)` }),
+      body: JSON.stringify({ action: "grant", email: gEmail, amount_pln: gPln.toFixed(2), note: `Prezent od Fikumiku: ${gPln.toFixed(2).replace(".", ",")} kredek` }),
     });
     const data: { error?: string } = await res.json();
     setBusy("");
-    setGMsg(res.ok ? `Dodane: ${zl(gPln)} (${gPages} kredek) dla ${gEmail}.` : data.error ?? "Nie udało się.");
+    setGMsg(res.ok ? `Dodane: ${zl(gPln).replace("zł", "kredek")} (ok. ${gPages} kolorowanek) dla ${gEmail}.` : data.error ?? "Nie udało się.");
     if (res.ok) {
       setGEmail("");
       router.refresh();
@@ -77,7 +77,7 @@ export default function Wallets({ wallets, usdPln, pagePrice }: { wallets: Admin
         </select>
         <button className="btn-primary" disabled={busy === "grant" || gPln <= 0}>Dodaj</button>
       </div>
-      <p className="text-sm">= <b>{zl(gPln)}</b> = <b>{gPages} kredek</b> (kolorowanek)</p>
+      <p className="text-sm">= <b>{zl(gPln).replace("zł", "kredek")}</b> (1 kredka = 1 zł) ≈ <b>{gPages} kolorowanek</b></p>
       {gMsg && <p className="text-sm font-bold">{gMsg}</p>}
     </form>
     <div className="card overflow-hidden">
@@ -105,7 +105,7 @@ export default function Wallets({ wallets, usdPln, pagePrice }: { wallets: Admin
                     {w.email} {w.free && <span className="rounded-full bg-mint-soft px-2 text-xs">bez opłat</span>}
                   </td>
                   <td className={`whitespace-nowrap px-3 py-2 text-right font-bold ${w.balance_pln <= 0 ? "text-berry" : ""}`}>
-                    {zl(w.balance_pln)} <span className="font-normal text-muted">· {pagePrice > 0 ? Math.max(0, Math.floor(w.balance_pln / pagePrice)) : 0} kr.</span>
+                    {zl(w.balance_pln)}
                   </td>
                   <td className="whitespace-nowrap px-3 py-2 text-right">{zl(w.topups_pln)}</td>
                   <td className="whitespace-nowrap px-3 py-2 text-right">{zl(w.charges_pln)}</td>
