@@ -3,15 +3,16 @@ import { billingAvailable, credits, getSettings, kredki, myWallet, pagePrice, zl
 import { stripeReady } from "@/lib/stripe";
 import { supabaseServer } from "@/lib/supabase/server";
 import TopUp from "./TopUp";
+import { Referral, Vouchers } from "./Gifts";
 
 export const metadata = { title: "Portfel" };
 export const dynamic = "force-dynamic";
 
 const KIND: Record<WalletTx["kind"], string> = { topup: "💳", charge: "🖍️", bonus: "🎁", adjust: "✏️", refund: "↩️" };
 
-export default async function Wallet({ searchParams }: { searchParams: Promise<{ wplata?: string }> }) {
+export default async function Wallet({ searchParams }: { searchParams: Promise<{ wplata?: string; bon?: string; kod?: string }> }) {
   const user = await requireUser();
-  const { wplata } = await searchParams;
+  const { wplata, bon, kod } = await searchParams;
   const settings = await getSettings();
 
   if (!billingAvailable() || !settings.enabled) {
@@ -27,6 +28,12 @@ export default async function Wallet({ searchParams }: { searchParams: Promise<{
   const wallet = await myWallet(sb);
   const { data } = await sb.from("fk_wallet_tx").select("*").eq("user_id", user.id).order("created_at", { ascending: false }).limit(60);
   const history = (data ?? []) as WalletTx[];
+  // Gifts: tables from referrals-vouchers.sql (empty lists until it is run).
+  const [{ data: bought }, { count: rewarded }] = await Promise.all([
+    sb.from("fk_vouchers").select("code, amount_pln, recipient_email, status, created_at").eq("buyer_id", user.id).order("created_at", { ascending: false }).limit(20),
+    sb.from("fk_referrals").select("referred_id", { count: "exact", head: true }).eq("referrer_id", user.id).not("rewarded_at", "is", null),
+  ]);
+  const site = process.env.NEXT_PUBLIC_SITE_URL ?? "https://fikumiku.studio";
   const price = pagePrice(settings);
   const balance = wallet?.balance_pln ?? 0;
   const pages = credits(settings, balance);
@@ -37,6 +44,7 @@ export default async function Wallet({ searchParams }: { searchParams: Promise<{
       {wplata === "ok" && (
         <p className="rounded-2xl bg-mint-soft px-4 py-3 font-bold">Dziękujemy! Wpłata pojawi się w portfelu za chwilę (przy przelewie do kilku minut). Odśwież stronę.</p>
       )}
+      {bon === "kupiony" && <p className="rounded-2xl bg-mint-soft px-4 py-3 font-bold">Dziękujemy! Bon poleci mailem do obdarowanej osoby, gdy płatność się potwierdzi.</p>}
       {wplata === "anulowana" && <p className="rounded-2xl bg-sun/30 px-4 py-3">Płatność anulowana, nic nie pobraliśmy.</p>}
 
       <div className="grid gap-4 sm:grid-cols-2">
@@ -65,6 +73,9 @@ export default async function Wallet({ searchParams }: { searchParams: Promise<{
           <TopUp options={settings.topup_options} min={settings.min_topup_pln} ready={stripeReady()} />
         </div>
       )}
+
+      {settings.referral_bonus_pln > 0 && <Referral link={`${site}/logowanie?tryb=rejestracja&polecenie=${user.id}`} bonus={settings.referral_bonus_pln} rewarded={rewarded ?? 0} />}
+      <Vouchers canBuy={stripeReady()} bought={(bought ?? []) as never} initialCode={(kod ?? "").slice(0, 20)} />
 
       <div className="card overflow-hidden">
         <h2 className="px-5 pt-5 text-lg font-black">Historia</h2>
