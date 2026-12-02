@@ -5,6 +5,7 @@ Kolorowanki z wyobraźni dziecka. Mama zakłada konto i profile dzieci, dziecko 
 ## Co jest w środku
 
 - **Panel mamy** (`/panel`): pulpit, nowa kolorowanka (temat, wiek, 8 stylów, format A4 / 8,5×11 / 8,5×8,5, 1–50 stron, strona tytułowa, co druga pusta, ramka, instrukcje, własny opis stron), projekty z filtrami, podgląd i ponowne rysowanie pojedynczej strony, dogenerowanie stron, duplikowanie, PDF i PNG, profile dzieci z dziennym limitem, biblioteka stylów, ustawienia.
+- **Activity booki** (`/panel/booki`): łamigłówki z polskimi literami układane algorytmicznie, bez AI i bez kosztów: wykreślanki, krzyżówki z podpowiedziami, rozsypanki, brakujące litery (ó/u, rz/ż, ch/h), szyfry, działania, labirynty, połącz kropki, znajdź różnice, sudoku, a do tego szlaczki i nauka pisania liter, wyrazów i imienia w szkolnej liniaturze (czcionka Playwrite PL, pisane albo drukowane). 12 gotowych tematów ze słowami albo własny temat (słowa wpisane przez mamę lub wymyślone przez Fiku). 3 poziomy, A4 / 8,5×8,5 / Letter, do 60 stron, strony z rozwiązaniami, PDF i wysyłka mailem, „inna wersja” każdej strony. Opcjonalna okładka do kolorowania z AI. Kod: `src/lib/book/`. Książeczki to wiersze `fk_projects` z `source = 'book'`, a każda strona trzyma dane zadania w `fk_pages.scene` (JSON), więc nie trzeba zmian w bazie.
 - **Tryb dziecka** (`/dziecko`): wybór profilu, duży przycisk mikrofonu (rozpoznawanie mowy w przeglądarce, pl-PL), Fiku w rogu odpowiada głosem, rysuje, a dziecko drukuje albo zapisuje. Jest też wpisywanie z klawiatury.
 - **Postać Fiku**: wrzuć `public/postac/fiku.png` (przezroczyste tło), a zastąpi rysunkowy placeholder.
 
@@ -45,6 +46,22 @@ Każde narysowanie kolorowanki i każda rozmowa z Fiku zapisuje się w tabeli `f
 Panel: `/panel/admin`. Dostęp mają adresy z tabeli `fk_admins` (dodaj w SQL Editor:
 `insert into public.fk_admins (email) values ('twoj@email.pl');`). Schemat: `supabase/usage.sql`.
 
+## Płatności: portfel prepaid
+
+Mama doładowuje portfel (BLIK, Przelewy24, karta przez Stripe Checkout), a każda kolorowanka i rozmowa z Fiku
+pobiera z niego opłatę. Cena = prawdziwy koszt AI z licznika × kurs ÷ (1 − marża) ÷ (1 − prowizja) × VAT
+(albo stała cena kolorowanki). Wszystko ustawia superadmin w `/panel/admin/platnosci`; tam też włącza płatności
+(domyślnie wyłączone: nic nie jest pobierane ani blokowane).
+
+- Schemat: `supabase/billing.sql` (uruchom po `usage.sql`). Opłatę pobiera trigger na `fk_usage`, więc każde
+  wywołanie AI (panel, tryb dziecka, zdjęcia mailem) jest rozliczane dokładnie raz. Superadmin nie płaci;
+  wybrane konta można oznaczyć „bez opłat”.
+- Gdy brakuje środków: panel pokazuje komunikat z linkiem do Portfela, Fiku mówi dziecku, że skończyły się kredki,
+  a na zdjęcie przysłane mailem przychodzi odpowiedź z prośbą o doładowanie.
+- Stripe: `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET` (webhook `/api/billing/webhook`, zdarzenia
+  `checkout.session.completed` i `checkout.session.async_payment_succeeded`). BLIK i Przelewy24 włącza się w
+  Stripe Dashboard → Settings → Payment methods. Wpłata trafia do portfela dopiero po potwierdzeniu przez webhook.
+
 ## Okazje i pakiety
 
 `/panel/pakiety`: kalendarz okazji (święta, Dzień Mamy, urodziny dzieci) i pakiety do nauki (alfabet, cyferki, angielski, kształty). Pakiet tylko wypełnia kreator (`/panel/nowa?pakiet=<id>`), dane są w `src/lib/packs.ts`.
@@ -60,5 +77,5 @@ Tabela `fk_gallery` (`supabase/gallery.sql`), pliki w buckecie `fikumiku-obrazki
 
 ## Druk i wysyłka (wkrótce)
 
-Na stronie projektu jest karta „Wydrukowana książeczka prosto do domu” z ceną i znaczkiem „wkrótce”. Cena = (druk Gelato netto × (1 + VAT) + wysyłka) ÷ (1 − marża), zaokrąglona w górę do złotówki.
+Na stronie projektu jest zapowiedź: „Wkrótce będzie można zamówić wydrukowaną książeczkę z dostawą do domu”. Przyszła cena = (druk Gelato netto × (1 + VAT) + wysyłka) ÷ (1 − marża), zaokrąglona w górę do złotówki.
 Superadmin ustawia marżę, koszty i włącza zamawianie w `/panel/admin/druk` (tabela `fk_print_settings`, `supabase/print.sql`). Samo zamawianie przez API Gelato jeszcze nie jest podłączone.

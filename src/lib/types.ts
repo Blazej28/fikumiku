@@ -1,3 +1,5 @@
+import type { BookOptions } from "./book/types";
+
 export type AgeGroup = "maluch" | "przedszkolak" | "szkolny" | "nastolatek" | "dorosly";
 export type PageFormat = "a4" | "a4-poziomo" | "letter" | "square";
 export type PageStatus = "pending" | "generating" | "done" | "error";
@@ -25,6 +27,7 @@ export interface ProjectOptions {
   border: number; // 0 = none, 1–5 thickness
   instructions: string; // applies to every page
   allowText?: boolean; // education packs: big letters, numbers or words on the page
+  book?: BookOptions; // activity books only
 }
 
 export interface Project {
@@ -37,7 +40,7 @@ export interface Project {
   age_group: AgeGroup;
   format: PageFormat;
   options: ProjectOptions;
-  source: "panel" | "kid" | "mail";
+  source: "panel" | "kid" | "mail" | "book";
   created_at: string;
 }
 

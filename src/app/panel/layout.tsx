@@ -1,6 +1,7 @@
 import Link from "next/link";
 import Logo from "@/components/Logo";
 import PanelNav from "@/components/PanelNav";
+import CreditsBadge from "@/components/CreditsBadge";
 import { getStore, requireUser } from "@/lib/auth";
 
 export default async function PanelLayout({ children }: { children: React.ReactNode }) {
@@ -13,6 +14,7 @@ export default async function PanelLayout({ children }: { children: React.ReactN
           <Logo href="/panel" />
         </div>
         <PanelNav isAdmin={isAdmin} />
+        <CreditsBadge isAdmin={isAdmin} />
         <Link href="/dziecko" className="btn-primary">🎙️ Tryb dziecka</Link>
         <div className="mt-auto hidden text-sm text-muted md:block">
           <p className="font-bold text-ink">{user.name}</p>

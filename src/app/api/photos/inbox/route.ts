@@ -3,6 +3,7 @@ import { supabaseEnabled } from "@/lib/config";
 import { supabaseServer } from "@/lib/supabase/server";
 import { MAX_PHOTOS, PHOTOS_PER_DAY, makePhotoBook, parseOrientation, photosLeftToday } from "@/lib/photoBook";
 import { inboxFile } from "@/lib/photoInbox";
+import { fundsProblem } from "@/lib/billing";
 
 export const maxDuration = 300;
 
@@ -18,6 +19,8 @@ export const POST = withUser(async (req, { user, store }) => {
   const left = await photosLeftToday(sb, user.id);
   if (left <= 0) return fail(`Na dziś to już limit (${PHOTOS_PER_DAY} zdjęć na dobę). Wróć jutro!`, 429);
   const chosen = rows.slice(0, left);
+  const noFunds = await fundsProblem({ pages: chosen.length });
+  if (noFunds && !(await store.isAdmin())) return fail(noFunds, 402);
   const out = await makePhotoBook(
     sb,
     store,
