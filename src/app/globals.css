@@ -1,21 +1,35 @@
 @import "tailwindcss";
 @import "@fontsource-variable/nunito";
+@import "@fontsource-variable/fraunces/full.css";
 
 @theme {
   --font-sans: "Nunito Variable", "Nunito", ui-rounded, system-ui, sans-serif;
+  --font-display: "Fraunces Variable", "Fraunces", ui-serif, Georgia, serif;
   --color-cream: #fff8ee;
+  --color-cream-deep: #fbeedc;
   --color-paper: #ffffff;
-  --color-ink: #2b2140;
+  --color-ink: #241a3a;
   --color-muted: #6f6787;
-  --color-line: #ece4d8;
+  --color-line: #efe5d6;
   --color-orange: #ff8a3d;
   --color-orange-dark: #e86f1f;
+  --color-orange-soft: #fff0e3;
   --color-grape: #7c5cff;
+  --color-grape-dark: #5b3fe0;
   --color-grape-soft: #efeaff;
   --color-mint: #2ec4b6;
   --color-mint-soft: #e3f8f5;
   --color-sun: #ffd23f;
   --color-berry: #ef476f;
+
+  /* Layered, warm-tinted shadows: depth without grey dirt. */
+  --shadow-soft: 0 1px 2px rgb(60 40 20 / 0.04), 0 4px 12px -2px rgb(60 40 20 / 0.06), 0 12px 32px -8px rgb(60 40 20 / 0.08);
+  --shadow-lift: 0 2px 4px rgb(60 40 20 / 0.05), 0 12px 28px -6px rgb(60 40 20 / 0.12), 0 28px 56px -16px rgb(80 50 140 / 0.16);
+  --shadow-glow-grape: 0 8px 24px -6px rgb(124 92 255 / 0.55), inset 0 1px 0 rgb(255 255 255 / 0.25);
+  --shadow-glow-orange: 0 10px 24px -8px rgb(255 122 46 / 0.6), inset 0 1px 0 rgb(255 255 255 / 0.35);
+
+  --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+  --ease-out-soft: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 html,
@@ -24,23 +38,77 @@ body {
   color: var(--color-ink);
 }
 
+/* Paper grain + soft colour glows. One static layer: no blur filters, cheap on phones. */
+body {
+  background-image:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .35 0 0 0 0 .25 0 0 0 0 .15 0 0 0 .05 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"),
+    radial-gradient(60rem 40rem at 100% -10%, rgb(124 92 255 / 0.09), transparent 60%),
+    radial-gradient(50rem 36rem at -10% 110%, rgb(255 138 61 / 0.10), transparent 60%);
+  background-attachment: scroll, fixed, fixed;
+}
+
+h1, h2 {
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-variation-settings: "SOFT" 100, "WONK" 0;
+  letter-spacing: -0.015em;
+}
+
+::selection { background: var(--color-grape-soft); color: var(--color-grape-dark); }
+
+:focus-visible { outline: 3px solid rgb(124 92 255 / 0.45); outline-offset: 2px; }
+
+@utility font-display {
+  font-family: var(--font-display);
+  font-variation-settings: "SOFT" 100, "WONK" 0;
+}
+
 @utility btn {
-  @apply inline-flex items-center justify-center gap-2 rounded-full px-5 py-2.5 font-bold transition active:scale-[0.97] disabled:opacity-50 disabled:pointer-events-none;
+  @apply inline-flex items-center justify-center gap-2 rounded-full px-5 py-2.5 font-bold transition duration-200 active:scale-[0.97] disabled:opacity-50 disabled:pointer-events-none;
 }
 @utility btn-primary {
-  @apply inline-flex items-center justify-center gap-2 rounded-full px-5 py-2.5 font-bold transition active:scale-[0.97] disabled:opacity-50 disabled:pointer-events-none bg-orange text-white shadow-[0_4px_0_var(--color-orange-dark)] hover:brightness-105;
+  @apply inline-flex items-center justify-center gap-2 rounded-full px-5 py-2.5 font-bold text-white transition duration-200 hover:-translate-y-px active:translate-y-0 active:scale-[0.97] disabled:opacity-50 disabled:pointer-events-none;
+  background: linear-gradient(180deg, #ffa05c 0%, var(--color-orange) 45%, #f97a28 100%);
+  box-shadow: var(--shadow-glow-orange);
+  &:hover { box-shadow: 0 14px 28px -8px rgb(255 122 46 / 0.65), inset 0 1px 0 rgb(255 255 255 / 0.35); }
 }
 @utility btn-soft {
-  @apply inline-flex items-center justify-center gap-2 rounded-full px-5 py-2.5 font-bold transition active:scale-[0.97] disabled:opacity-50 disabled:pointer-events-none bg-paper text-ink border-2 border-line hover:border-grape;
+  @apply inline-flex items-center justify-center gap-2 rounded-full px-5 py-2.5 font-bold transition duration-200 active:scale-[0.97] disabled:opacity-50 disabled:pointer-events-none bg-paper text-ink border border-line hover:border-grape/40 hover:text-grape;
+  box-shadow: var(--shadow-soft);
 }
 @utility card {
-  @apply rounded-3xl bg-paper border border-line shadow-[0_2px_0_var(--color-line)];
+  @apply rounded-[1.75rem] bg-paper border border-line/80;
+  box-shadow: var(--shadow-soft);
+}
+@utility card-hover {
+  @apply transition duration-300;
+  transition-timing-function: var(--ease-out-soft);
+  &:hover { transform: translateY(-3px); box-shadow: var(--shadow-lift); border-color: rgb(124 92 255 / 0.25); }
 }
 @utility input {
-  @apply w-full rounded-2xl border-2 border-line bg-paper px-4 py-2.5 outline-none focus:border-grape;
+  @apply w-full rounded-2xl border border-line bg-paper px-4 py-2.5 outline-none transition focus:border-grape focus:ring-4 focus:ring-grape/15;
+  box-shadow: inset 0 1px 2px rgb(60 40 20 / 0.04);
 }
 @utility label {
   @apply block text-sm font-bold mb-1.5;
+}
+@utility eyebrow {
+  @apply text-xs font-extrabold uppercase tracking-[0.18em] text-muted/80;
+}
+@utility chip {
+  @apply inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-bold;
+}
+
+@keyframes rise-in {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: none; }
+}
+@utility rise-in {
+  animation: rise-in 0.6s var(--ease-out-soft) both;
+}
+@keyframes float-soft {
+  0%, 100% { transform: translateY(0) rotate(var(--r, 0deg)); }
+  50% { transform: translateY(-6px) rotate(var(--r, 0deg)); }
 }
 
 @keyframes fiku-breathe {
@@ -101,5 +169,6 @@ body {
 }
 @media (prefers-reduced-motion: reduce) {
   .fiku, .fiku * { animation: none !important; }
+  *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
 }
 
