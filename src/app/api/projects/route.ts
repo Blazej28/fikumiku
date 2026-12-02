@@ -1,3 +1,4 @@
+import { heroInstruction } from "@/lib/ai";
 import { cleanName } from "@/lib/images/nameBanner";
 import { withUser, json, fail } from "@/lib/api";
 import { planScenes } from "@/lib/ai";
@@ -38,7 +39,10 @@ export const POST = withUser(async (req, { store }) => {
   });
 
   let kidId: string | null = null;
-  if (b.kid_id) kidId = (await store.getKid(String(b.kid_id)))?.id ?? null;
+  const kid = b.kid_id ? await store.getKid(String(b.kid_id)) : null;
+  if (kid) kidId = kid.id;
+  // "Bohater dziecka" on every page.
+  const heroLine = b.kid_hero && kid?.hero ? heroInstruction(kid.hero) : "";
 
   const { project } = await store.createProject(
     {
@@ -53,7 +57,7 @@ export const POST = withUser(async (req, { store }) => {
         titlePage: Boolean(b.title_page),
         blankBacks: Boolean(b.blank_backs),
         border: Math.max(0, Math.min(5, Number(b.border) || 0)),
-        instructions,
+        instructions: [heroLine, instructions].filter(Boolean).join(". "),
         nameOnPage: cleanName(String(b.name_on_page ?? "")) || undefined,
       },
     },

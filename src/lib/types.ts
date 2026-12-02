@@ -16,6 +16,10 @@ export interface Kid {
   avatar: string; // emoji
   color: string; // hex
   daily_limit: number;
+  /** "Bohater dziecka": how the child looks as a cartoon character (English, for the image model). */
+  hero?: string | null;
+  /** The same description in Polish, shown to the mom (she can edit it). */
+  hero_pl?: string | null;
   created_at: string;
 }
 

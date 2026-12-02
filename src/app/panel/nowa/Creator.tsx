@@ -22,6 +22,7 @@ export default function Creator({ kids, initialStyle, initialKid }: { kids: Kid[
   const [border, setBorder] = useState(0);
   const [instructions, setInstructions] = useState("");
   const [nameOn, setNameOn] = useState(false);
+  const [asHero, setAsHero] = useState(true);
   const [nameText, setNameText] = useState(startKid?.name ?? "");
   const [ownScenes, setOwnScenes] = useState(false);
   const [scenes, setScenes] = useState<string[]>([]);
@@ -54,6 +55,7 @@ export default function Creator({ kids, initialStyle, initialKid }: { kids: Kid[
         title, theme, age_group: age, style_id: styleId, format, page_count: count,
         title_page: titlePage, blank_backs: blankBacks, border, instructions,
         name_on_page: nameOn ? nameText : "",
+        kid_hero: asHero,
         kid_id: kidId || null, scenes: ownScenes ? scenes.slice(0, count) : [],
       }),
     });
@@ -154,6 +156,16 @@ export default function Creator({ kids, initialStyle, initialKid }: { kids: Kid[
           )}
           <p className="w-full text-sm text-muted">Duże, grube litery u góry strony, do pokolorowania. Nic nie kosztuje.</p>
         </div>
+        {(() => {
+          const kid = kids.find((k) => k.id === kidId);
+          return kid?.hero ? (
+            <label className="flex items-center gap-3 rounded-2xl bg-cream p-3 font-bold">
+              <input type="checkbox" className="h-5 w-5 accent-grape" checked={asHero} onChange={(e) => setAsHero(e.target.checked)} />
+              🦸 {kid.name} jako bohater na każdej stronie
+              <span className="text-sm font-normal text-muted">({kid.hero_pl})</span>
+            </label>
+          ) : null;
+        })()}
       </section>
 
       <section className={section}>

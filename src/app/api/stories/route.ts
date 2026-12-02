@@ -1,5 +1,5 @@
 import { withUser, json, fail } from "@/lib/api";
-import { writeStory } from "@/lib/ai";
+import { heroInstruction, writeStory } from "@/lib/ai";
 import { defaultStyleFor, STYLES } from "@/lib/styles";
 import { setUsageMeta } from "@/lib/usage";
 import { AGE_GROUPS, FORMATS, type AgeGroup, type PageFormat } from "@/lib/types";
@@ -30,7 +30,10 @@ export const POST = withUser(async (req, { store }) => {
   }
 
   setUsageMeta({ kid_id: kid?.id ?? null, kid_name: kid?.name ?? null });
-  const story = await writeStory({ theme, count, age, kidName: kid?.name, starKid: Boolean(b.star_kid ?? fromKid) });
+  const starKid = Boolean(b.star_kid ?? fromKid);
+  const story = await writeStory({ theme, count, age, kidName: kid?.name, starKid });
+  // When the child is the hero and the mom set up their character, every picture shows that child.
+  const heroLine = starKid && kid?.hero ? heroInstruction(kid.hero) : `The same main character on every page: ${story.hero_en.slice(0, 300)}`;
   const { project, pages } = await store.createProject(
     {
       title: story.title.slice(0, 120) || theme.slice(0, 60),
@@ -44,7 +47,7 @@ export const POST = withUser(async (req, { store }) => {
         titlePage: !fromKid,
         blankBacks: false,
         border: 0,
-        instructions: `The same main character on every page: ${story.hero_en.slice(0, 300)}`,
+        instructions: heroLine,
         story: true,
       },
     },

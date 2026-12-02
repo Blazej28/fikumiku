@@ -63,6 +63,7 @@ export default function KidStudio({ kid, gallery: initialGallery, artworks }: { 
   const [canListen, setCanListen] = useState(true);
   // Story mode: Fiku writes a short tale and draws a picture for every page.
   const [awaitingStory, setAwaitingStory] = useState(false);
+  const [asHero, setAsHero] = useState(Boolean(kid.hero));
   const [story, setStory] = useState<StoryState | null>(null);
   const recRef = useRef<Recognition | null>(null);
   const greeted = useRef(false);
@@ -175,7 +176,7 @@ export default function KidStudio({ kid, gallery: initialGallery, artworks }: { 
     setMood("thinking");
     setBubble("Hmm…");
     try {
-      const res = await fetch("/api/assistant", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ kid_id: kid.id, history: next }) });
+      const res = await fetch("/api/assistant", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ kid_id: kid.id, history: next, as_hero: asHero }) });
       const data: { reply?: string; pageId?: string; error?: string } = await res.json();
       const reply = data.reply ?? "Nie usłyszałem dobrze. Powtórzysz?";
       setHistory((h) => [...h, { role: "assistant", text: reply }]);
@@ -190,7 +191,7 @@ export default function KidStudio({ kid, gallery: initialGallery, artworks }: { 
     } catch {
       say("Coś mi się poplątało. Powiesz jeszcze raz?");
     }
-  }, [history, kid.id, say, drawPage, awaitingStory, startStory]);
+  }, [history, kid.id, say, drawPage, awaitingStory, startStory, asHero]);
 
   function listen() {
     if (!greeted.current) greeted.current = true;
@@ -231,9 +232,18 @@ export default function KidStudio({ kid, gallery: initialGallery, artworks }: { 
 
   return (
     <main className="relative flex min-h-dvh flex-col overflow-hidden" style={{ background: `linear-gradient(180deg, ${kid.color}33 0%, #fff8ee 60%)` }}>
-      <header className="flex items-center justify-between px-4 py-3 sm:px-6">
+      <header className="flex flex-wrap items-center justify-between gap-2 px-4 py-3 sm:px-6">
         <span className="flex items-center gap-2 rounded-full bg-paper px-4 py-2 text-xl font-black shadow">{kid.avatar} {kid.name}</span>
         <div className="flex items-center gap-2">
+          {kid.hero && (
+            <button
+              onClick={() => setAsHero(!asHero)}
+              aria-pressed={asHero}
+              className={`rounded-full px-4 py-2 text-base font-black shadow ${asHero ? "bg-sun text-ink" : "bg-paper/70 text-muted"}`}
+            >
+              🦸 {asHero ? "Ja na obrazku" : "Bez mnie"}
+            </button>
+          )}
           <button onClick={askForStory} disabled={busy} className="rounded-full bg-grape px-4 py-2 text-base font-black text-white shadow disabled:opacity-50">📖 Bajka</button>
           <Link href="/panel" className="rounded-full bg-paper/70 px-4 py-2 text-sm font-bold text-muted">Wyjdź</Link>
         </div>

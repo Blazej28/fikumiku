@@ -1,5 +1,5 @@
 import { withUser, json, fail } from "@/lib/api";
-import { assistantTurn } from "@/lib/ai";
+import { assistantTurn, heroInstruction } from "@/lib/ai";
 import { defaultStyleFor } from "@/lib/styles";
 import { imageProviderReady } from "@/lib/config";
 import { setUsageMeta } from "@/lib/usage";
@@ -42,7 +42,8 @@ export const POST = withUser(async (req, { store }) => {
       format: "a4",
       kid_id: kid.id,
       source: "kid",
-      options: { titlePage: false, blankBacks: false, border: 0, instructions: "" },
+      // "Bohater dziecka": the child appears in the picture when the mom set it up and the kid kept it on.
+      options: { titlePage: false, blankBacks: false, border: 0, instructions: b.as_hero !== false && kid.hero ? heroInstruction(kid.hero) : "" },
     },
     [{ position: 0, scene: turn.subject_pl, prompt_en: turn.subject_en || null }],
   );

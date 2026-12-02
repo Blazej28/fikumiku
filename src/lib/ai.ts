@@ -209,3 +209,47 @@ Zwróć:
     })),
   };
 }
+
+// ---------------------------------------------------------------- child's hero
+
+export interface Hero {
+  hero_en: string;
+  hero_pl: string;
+}
+
+const HeroSchema = z.object({ hero_en: z.string(), hero_pl: z.string() });
+const HERO_SYSTEM = `You turn a child into a friendly cartoon character for black-and-white coloring pages.
+Describe only what helps draw a recognisable cartoon: approximate age (toddler / preschooler / school kid), hair length, hairstyle and texture, bangs, glasses, freckles, missing teeth, a favourite accessory or typical clothing if visible.
+Never guess or mention the child's name, ethnicity, religion, health, or anything sensitive. Never describe the background or other people. Skin and hair colour do not matter on a coloring page, so leave them out.
+hero_en: English, max 25 words, starting with "a cheerful cartoon girl" / "a cheerful cartoon boy" / "a cheerful cartoon child".
+hero_pl: the same in simple Polish for the parent, max 20 words.`;
+
+/** Describes the child on a photo as a cartoon character. The photo is not stored anywhere. */
+export async function describeHeroPhoto(jpeg: Buffer): Promise<Hero | null> {
+  if (!hasClaude()) return null;
+  return ask("bohater ze zdjęcia", HERO_SYSTEM, [
+    {
+      role: "user",
+      content: [
+        { type: "image", source: { type: "base64", media_type: "image/jpeg", data: jpeg.toString("base64") } },
+        { type: "text", text: "Opisz to dziecko jako postać z kolorowanki. Jeśli na zdjęciu nie ma dziecka albo jest kilka osób, opisz najbardziej widoczne dziecko; jeśli nie ma żadnego, zwróć puste pola." },
+      ],
+    },
+  ], HeroSchema);
+}
+
+/** The mom typed (or corrected) the description in Polish: make the English one for the image model. */
+export async function heroFromPolish(pl: string): Promise<Hero> {
+  const text = pl.trim().slice(0, 300);
+  if (!hasClaude()) return { hero_en: `a cheerful cartoon child: ${text}`, hero_pl: text };
+  try {
+    const out = await ask("bohater z opisu", HERO_SYSTEM, [{ role: "user", content: `Opis od rodzica: ${text}\nZachowaj hero_pl prawie bez zmian (popraw tylko literówki).` }], HeroSchema);
+    if (out?.hero_en) return out;
+  } catch (e) {
+    console.error("heroFromPolish", e);
+  }
+  return { hero_en: `a cheerful cartoon child: ${text}`, hero_pl: text };
+}
+
+/** Prompt line that puts the child's character into a picture. */
+export const heroInstruction = (hero: string) => `The main character in the picture is ${hero}; show this same child clearly, as a cute cartoon, taking part in the scene`;
