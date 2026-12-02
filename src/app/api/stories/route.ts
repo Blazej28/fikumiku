@@ -40,9 +40,10 @@ export const POST = withUser(async (req, { user, store }) => {
   if (form && !fromKid) {
     for (const f of form.getAll("photos")) {
       if (photos.length >= MAX_STORY_PHOTOS) break;
-      if (!(f instanceof File) || !f.type.startsWith("image/") || f.size === 0 || f.size > MAX_PHOTO_BYTES) continue;
+      if (!(f instanceof File) || f.size === 0) continue;
+      if (f.size > MAX_PHOTO_BYTES) return fail(`Zdjęcie „${f.name}” jest za duże (do 20 MB).`);
       const jpg = await sharp(Buffer.from(await f.arrayBuffer())).rotate().resize(1536, 1536, { fit: "inside", withoutEnlargement: true }).jpeg({ quality: 85 }).toBuffer().catch(() => null);
-      if (!jpg) return fail(`Nie umiem otworzyć zdjęcia „${f.name}”. Wyślij JPG lub PNG.`);
+      if (!jpg) return fail(`Nie umiem otworzyć zdjęcia „${f.name}”. To może być format HEIC z iPhone'a: zapisz je jako JPG (albo zrób zrzut ekranu) i dodaj jeszcze raz.`);
       photos.push({ jpg });
     }
     for (const id of form.getAll("inbox_ids").map(String)) {
@@ -52,6 +53,7 @@ export const POST = withUser(async (req, { user, store }) => {
       if (jpg) photos.push({ jpg, inboxId: id });
     }
     count = Math.max(count, photos.length);
+    console.info("story photos", { files: form.getAll("photos").length, inbox: form.getAll("inbox_ids").length, used: photos.length });
   }
 
   if (fromKid) {

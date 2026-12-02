@@ -1,5 +1,5 @@
 "use client";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { FORMATS, type Kid, type PageFormat } from "@/lib/types";
 
@@ -103,7 +103,9 @@ export default function StoryForm({ kids, initialKid, mailbox, inbox }: { kids: 
               multiple
               className="hidden"
               onChange={(e) => {
-                const add = [...(e.target.files ?? [])].filter((f) => f.type.startsWith("image/"));
+                // No filtering by type here: some phones/computers report photos (e.g. HEIC) without one.
+                // The server opens every photo and says clearly when a format can't be used.
+                const add = [...(e.target.files ?? [])].filter((f) => f.size > 0);
                 setFiles((cur) => [...cur, ...add].slice(0, MAX_PHOTOS - picked.length));
                 if (fileRef.current) fileRef.current.value = "";
               }}
@@ -112,10 +114,7 @@ export default function StoryForm({ kids, initialKid, mailbox, inbox }: { kids: 
           {files.length > 0 && (
             <div className="flex flex-wrap gap-2">
               {files.map((f, i) => (
-                <span key={i} className="flex items-center gap-2 rounded-full bg-paper px-3 py-1 text-sm">
-                  {f.name}
-                  <button type="button" aria-label="Usuń zdjęcie" onClick={() => setFiles(files.filter((_, j) => j !== i))} className="font-bold text-berry">×</button>
-                </span>
+                <FileThumb key={`${f.name}-${i}`} file={f} index={i + 1} onRemove={() => setFiles(files.filter((_, j) => j !== i))} />
               ))}
             </div>
           )}
@@ -153,5 +152,28 @@ export default function StoryForm({ kids, initialKid, mailbox, inbox }: { kids: 
         <button className="btn-primary justify-self-start" disabled={busy}>{busy ? "Fiku pisze bajkę…" : "✨ Napisz bajkę i narysuj"}</button>
       </section>
     </form>
+  );
+}
+
+/** Preview of a chosen photo, so it is clear it will go into the story. */
+function FileThumb({ file, index, onRemove }: { file: File; index: number; onRemove: () => void }) {
+  const [url, setUrl] = useState<string | null>(null);
+  const [broken, setBroken] = useState(false);
+  useEffect(() => {
+    const u = URL.createObjectURL(file);
+    setUrl(u);
+    return () => URL.revokeObjectURL(u);
+  }, [file]);
+  return (
+    <span className="relative h-20 w-20 overflow-hidden rounded-xl border-4 border-grape bg-paper" title={file.name}>
+      {url && !broken ? (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img src={url} alt={file.name} className="h-full w-full object-cover" onError={() => setBroken(true)} />
+      ) : (
+        <span className="grid h-full place-items-center p-1 text-center text-[10px] leading-tight text-muted">{file.name}</span>
+      )}
+      <span className="absolute left-1 top-1 grid h-6 w-6 place-items-center rounded-full bg-grape text-xs font-black text-white">{index}</span>
+      <button type="button" aria-label="Usuń zdjęcie" onClick={onRemove} className="absolute right-1 top-1 grid h-6 w-6 place-items-center rounded-full bg-paper font-black text-berry shadow">×</button>
+    </span>
   );
 }
