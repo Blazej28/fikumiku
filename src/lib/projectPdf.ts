@@ -11,7 +11,9 @@ export async function projectPdf(store: Store, id: string): Promise<{ pdf: Uint8
   if (project.source === "book") return { pdf: await bookPdf(store, project), title: project.title, fileName };
   const pages = (await store.listPages(id)).filter((p) => p.status === "done" && p.image_path);
   if (!pages.length) return { error: "Nie ma jeszcze gotowych stron.", status: 400 };
-  const images = (await Promise.all(pages.map((p) => store.getImage(p.image_path!)))).filter((b): b is Buffer => Boolean(b));
-  const pdf = await buildPdf(project, images);
+  const loaded = await Promise.all(pages.map(async (p) => ({ img: await store.getImage(p.image_path!), text: p.scene })));
+  const ok = loaded.filter((x): x is { img: Buffer; text: string } => Boolean(x.img));
+  // A tale prints its text under every picture.
+  const pdf = await buildPdf(project, ok.map((x) => x.img), { texts: project.options.story ? ok.map((x) => x.text) : undefined });
   return { pdf, title: project.title, fileName };
 }

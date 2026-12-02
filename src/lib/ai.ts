@@ -14,7 +14,8 @@ const claude = () => (client ??= new Anthropic());
 let oaClient: OpenAI | null = null;
 const openai = () => (oaClient ??= new OpenAI());
 
-type Msg = { role: "user" | "assistant"; content: string };
+// content is plain text, or (for a photo) the provider's own list of image + text parts.
+type Msg = { role: "user" | "assistant"; content: string | unknown[] };
 
 /** One structured answer from the configured text model (Claude or OpenAI). */
 async function ask<T extends z.ZodType>(purpose: string, system: string, messages: Msg[], schema: T): Promise<z.infer<T> | null> {
@@ -27,7 +28,7 @@ async function askClaude<T extends z.ZodType>(purpose: string, system: string, m
     max_tokens: 4000,
     system,
     output_config: { effort: "low", format: zodOutputFormat(schema) },
-    messages,
+    messages: messages as Anthropic.MessageParam[],
   });
   const inTok = res.usage.input_tokens + (res.usage.cache_read_input_tokens ?? 0) + (res.usage.cache_creation_input_tokens ?? 0);
   await trackUsage({
@@ -47,7 +48,7 @@ async function askOpenAI<T extends z.ZodType>(purpose: string, system: string, m
   const model = config.openaiTextModel;
   const res = await openai().chat.completions.parse({
     model,
-    messages: [{ role: "system", content: system }, ...messages],
+    messages: [{ role: "system", content: system }, ...(messages as OpenAI.ChatCompletionMessageParam[])],
     response_format: zodResponseFormat(schema, "answer"),
     max_completion_tokens: 2000,
   });
@@ -191,6 +192,104 @@ function simpleAssistant(name: string, text: string): AssistantReply {
   return { reply: `Super! Już rysuję: ${cleaned}.`, action: "generate", subject_pl: cleaned, subject_en: cleaned };
 }
 
+// ---------------------------------------------------------------- stories
+
+export interface Story {
+  title: string;
+  hero_en: string; // the main character, described the same way for every picture
+  pages: { text: string; scene_en: string }[];
+}
+
+/** Fiku writes a short tale; every page gets a few sentences and one picture to colour. */
+export async function writeStory(opts: { theme: string; count: number; age: AgeGroup; kidName?: string; starKid?: boolean }): Promise<Story> {
+  const { theme, count, age, kidName, starKid } = opts;
+  if (hasTextAI()) {
+    try {
+      const out = await ask(
+        "bajka",
+        `Jesteś Fiku, autorem krótkich bajek na dobranoc z kolorowankami dla dzieci. Piszesz po polsku, ciepło, prosto i wesoło, z łagodnym zakończeniem. Bez przemocy i strachu. Każda strona to 2–3 krótkie zdania (najwyżej 280 znaków), które da się przeczytać na głos. Do każdej strony dajesz jedną prostą scenę do narysowania jako kolorowanka.`,
+        [
+          {
+            role: "user",
+            content: `Temat bajki: ${theme}
+Grupa wiekowa: ${AGE_GROUPS.find((a) => a.id === age)?.label}
+Liczba stron: ${count}
+${starKid && kidName ? `Bohaterem lub bohaterką bajki jest dziecko o imieniu ${kidName}.` : kidName ? `Bajka jest dla dziecka o imieniu ${kidName} (nie musi w niej występować).` : ""}
+
+Zwróć:
+- title: krótki polski tytuł bajki,
+- hero_en: English description of the main character's look (max 25 words), always the same so every picture matches,
+- pages: dokładnie ${count} stron; "text" to tekst bajki na stronie po polsku, "scene_en" to English scene for an image model (max 30 words, the main character visible, no text or letters).`,
+          },
+        ],
+        z.object({ title: z.string(), hero_en: z.string(), pages: z.array(z.object({ text: z.string(), scene_en: z.string() })) }),
+      );
+      if (out && out.pages.length) return { ...out, pages: out.pages.slice(0, count) };
+    } catch (e) {
+      console.error("writeStory", e);
+    }
+  }
+  // Without a text AI key: a simple template tale, so the feature still works in demo mode.
+  const hero = starKid && kidName ? kidName : "Mały bohater";
+  const beats = [
+    `Pewnego słonecznego dnia ${hero} wyrusza na wyprawę. Temat dnia: ${theme}.`,
+    `Po drodze spotyka nowego przyjaciela, który bardzo chce się bawić.`,
+    `Razem odkrywają coś niezwykłego i śmieją się do łez.`,
+    `Potem przychodzi mała przygoda, ale wspólnie dają sobie radę.`,
+    `Na koniec jedzą pyszny podwieczorek i patrzą na zachód słońca.`,
+    `Wieczorem ${hero} zasypia z uśmiechem, marząc o kolejnej przygodzie.`,
+  ];
+  return {
+    title: theme.slice(0, 60),
+    hero_en: "a cheerful small child with round face and short hair",
+    pages: Array.from({ length: count }, (_, i) => ({
+      text: beats[Math.min(i, beats.length - 1)],
+      scene_en: `${theme}, ${VARIATIONS[(i + 1) % VARIATIONS.length] || "outdoors"}`,
+    })),
+  };
+}
+
+// ---------------------------------------------------------------- child's hero
+
+export interface Hero {
+  hero_en: string;
+  hero_pl: string;
+}
+
+const HeroSchema = z.object({ hero_en: z.string(), hero_pl: z.string() });
+const HERO_SYSTEM = `You turn a child into a friendly cartoon character for black-and-white coloring pages.
+Describe only what helps draw a recognisable cartoon: approximate age (toddler / preschooler / school kid), hair length, hairstyle and texture, bangs, glasses, freckles, missing teeth, a favourite accessory or typical clothing if visible.
+Never guess or mention the child's name, ethnicity, religion, health, or anything sensitive. Never describe the background or other people. Skin and hair colour do not matter on a coloring page, so leave them out.
+hero_en: English, max 25 words, starting with "a cheerful cartoon girl" / "a cheerful cartoon boy" / "a cheerful cartoon child".
+hero_pl: the same in simple Polish for the parent, max 20 words.`;
+
+/** Describes the child on a photo as a cartoon character. The photo is not stored anywhere. */
+export async function describeHeroPhoto(jpeg: Buffer): Promise<Hero | null> {
+  if (!hasTextAI()) return null;
+  const ask_ = "Opisz to dziecko jako postać z kolorowanki. Jeśli na zdjęciu jest kilka osób, opisz najbardziej widoczne dziecko; jeśli nie ma żadnego dziecka, zwróć puste pola.";
+  const b64 = jpeg.toString("base64");
+  const content =
+    textProvider() === "openai"
+      ? [{ type: "image_url", image_url: { url: `data:image/jpeg;base64,${b64}`, detail: "low" } }, { type: "text", text: ask_ }]
+      : [{ type: "image", source: { type: "base64", media_type: "image/jpeg", data: b64 } }, { type: "text", text: ask_ }];
+  return ask("bohater ze zdjęcia", HERO_SYSTEM, [{ role: "user", content }], HeroSchema);
+}
+
+/** The mom typed (or corrected) the description in Polish: make the English one for the image model. */
+export async function heroFromPolish(pl: string): Promise<Hero> {
+  const text = pl.trim().slice(0, 300);
+  if (!hasTextAI()) return { hero_en: `a cheerful cartoon child: ${text}`, hero_pl: text };
+  try {
+    const out = await ask("bohater z opisu", HERO_SYSTEM, [{ role: "user", content: `Opis od rodzica: ${text}\nZachowaj hero_pl prawie bez zmian (popraw tylko literówki).` }], HeroSchema);
+    if (out?.hero_en) return out;
+  } catch (e) {
+    console.error("heroFromPolish", e);
+  }
+  return { hero_en: `a cheerful cartoon child: ${text}`, hero_pl: text };
+}
+
+/** Prompt line that puts the child's character into a picture. */
+export const heroInstruction = (hero: string) => `The main character in the picture is ${hero}; show this same child clearly, as a cute cartoon, taking part in the scene`;
 // ---------------------------------------------------------------- activity books
 
 /** Polish words with short crossword clues for an activity book on any theme. */
