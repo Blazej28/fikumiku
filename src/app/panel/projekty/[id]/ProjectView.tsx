@@ -115,12 +115,12 @@ export default function ProjectView({ project, initialPages, kid, autostart }: {
     router.refresh();
   }
 
-  async function saveScene(page: Page) {
+  async function saveScene(page: Page, redraw: boolean) {
     const res = await fetch(`/api/pages/${page.id}`, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ scene: sceneDraft }) });
     if (!res.ok) return;
     patchPage(page.id, { scene: sceneDraft, prompt_en: null });
     setEditing(null);
-    runQueue([page.id]);
+    if (redraw) runQueue([page.id]);
   }
 
   async function deletePage(page: Page) {
@@ -209,8 +209,9 @@ export default function ProjectView({ project, initialPages, kid, autostart }: {
               {editing === p.id ? (
                 <>
                   <textarea className="input min-h-20 text-sm" value={sceneDraft} onChange={(e) => setSceneDraft(e.target.value)} />
-                  <div className="flex gap-2">
-                    <button onClick={() => saveScene(p)} className="btn-primary px-3 py-1.5 text-sm">Narysuj</button>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <button onClick={() => saveScene(p, false)} className="btn-primary px-3 py-1.5 text-sm">Zapisz</button>
+                    <button onClick={() => saveScene(p, true)} className="btn-soft px-3 py-1.5 text-sm">Zapisz i narysuj od nowa</button>
                     <button onClick={() => setEditing(null)} className="text-sm underline">Anuluj</button>
                   </div>
                 </>
