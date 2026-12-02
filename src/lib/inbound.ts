@@ -6,12 +6,12 @@ import { MAIL_REPLY_TO, familyPhotosHtml, noticeMailHtml, photoMailHtml, sendMai
 import { MAIL_DOMAIN, mailboxAddress } from "./mailbox";
 import { withUsage } from "./usage";
 import { fundsProblem } from "./billing";
-import { expireInbox, saveInboxPhotos } from "./photoInbox";
+import { limitMessage, saveInboxPhotos } from "./photoInbox";
 import { MAX_PHOTOS, MAX_PHOTO_BYTES, PHOTOS_PER_DAY, makePhotoBook, photosLeftToday } from "./photoBook";
 
 // Photos e-mailed to a parent's personal address (kasia-7k2q@fikumiku.studio)
 // from the mom herself become coloring pages at once (the photo is only held in memory).
-// Photos from anyone else wait in her inbox in the panel (30 days) until she picks them.
+// Photos from anyone else wait in her photo library in the panel until she picks or deletes them.
 
 export interface ReceivedEmail {
   email_id: string;
@@ -88,17 +88,21 @@ export async function handleInbound(mail: ReceivedEmail) {
   // Someone else (aunt, grandma) sent photos: keep them for the mom to choose, draw nothing yet.
   if (sender !== user.email.toLowerCase()) {
     const images = list.data.filter((a) => a.content_type?.startsWith("image/") && (a.size ?? 0) <= MAX_PHOTO_BYTES);
-    await expireInbox(admin, user.id).catch(() => undefined);
-    const { saved } = images.length
+    const { saved, full, limit } = images.length
       ? await saveInboxPhotos(
           admin,
           user.id,
           sender,
           images.map((p, i) => ({ name: p.filename ?? `zdjęcie ${i + 1}`, load: async () => Buffer.from(await (await fetch(p.download_url)).arrayBuffer()) })),
+          { perMail: true },
         )
-      : { saved: 0 };
+      : { saved: 0, full: false, limit: 0 };
     if (saved) await sendMail(user.email, `${sender} przesyła Ci zdjęcia 📸`, familyPhotosHtml(name, sender, saved, `${SITE}/panel/zdjecia`), [], { replyTo: mailbox });
-    await mark({ user_id: user.id, status: saved ? "inbox" : "no-photo", detail: sender });
+    // The library is full: tell the mom (never the sender) that photos were not kept.
+    if (full) {
+      await sendMail(user.email, "Brak miejsca na nowe zdjęcia", noticeMailHtml(name, `${sender} przesłał(a) Ci zdjęcia, ale nie wszystkie się zmieściły. ${limitMessage(limit)}`, mailbox), [], { replyTo: mailbox });
+    }
+    await mark({ user_id: user.id, status: saved ? "inbox" : full ? "limit" : "no-photo", detail: sender });
     return;
   }
 

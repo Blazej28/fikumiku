@@ -27,6 +27,7 @@ export interface BillingSettings {
   sub_pages: number;
   min_topup_pln: number;
   topup_options: number[];
+  photo_limit: number; // photos one mom may keep in her library
 }
 
 export interface Wallet {
@@ -63,6 +64,7 @@ export const DEFAULT_SETTINGS: BillingSettings = {
   sub_pages: 100,
   min_topup_pln: 10,
   topup_options: [20, 50, 100],
+  photo_limit: 100,
 };
 
 const toNum = (v: unknown) => (v === null || v === undefined ? null : Number(v));
@@ -87,6 +89,7 @@ function normalize(row: Record<string, unknown> | null): BillingSettings {
     sub_pages: row.sub_pages === undefined ? 100 : Number(row.sub_pages),
     min_topup_pln: Number(row.min_topup_pln),
     topup_options: Array.isArray(row.topup_options) ? row.topup_options.map(Number) : DEFAULT_SETTINGS.topup_options,
+    photo_limit: row.photo_limit === undefined || row.photo_limit === null ? 100 : Number(row.photo_limit),
   };
 }
 

@@ -2,7 +2,8 @@ import { randomUUID } from "crypto";
 import sharp from "sharp";
 import { withUser, json, fail } from "@/lib/api";
 import { photoPrompt } from "@/lib/generate";
-import { inboxFile } from "@/lib/photoInbox";
+import { countPhotos, inboxFile, limitMessage, photoLimit, saveInboxPhotos } from "@/lib/photoInbox";
+import { adminReady, supabaseAdmin } from "@/lib/supabase/admin";
 import { supabaseEnabled } from "@/lib/config";
 import { supabaseServer } from "@/lib/supabase/server";
 import { requireFunds } from "@/lib/billing";
@@ -19,7 +20,8 @@ const MAX_PHOTO_BYTES = 20 * 1024 * 1024;
 // Fiku writes a short tale and every page becomes a colouring page with the text under it.
 // Body (JSON, or multipart when there are photos): theme, pages (3–10), kid_id?, star_kid?, age_group?,
 // format?, source? ("kid" from kid mode), photos[] (files) and inbox_ids[] (photos e-mailed by family).
-// Photo pages are drawn from the photos; the photos are deleted once their page is drawn.
+// Photo pages are drawn from the photos. Uploaded photos are also kept in the mom's photo
+// library (panel „Zdjęcia”, up to the superadmin's limit) so she can use them again.
 // The pictures are drawn afterwards, page by page, through /api/pages/<id>/generate.
 export const POST = withUser(async (req, { user, store }) => {
   const multipart = (req.headers.get("content-type") ?? "").includes("multipart/form-data");
@@ -36,7 +38,7 @@ export const POST = withUser(async (req, { user, store }) => {
   const styleId = STYLES.some((s) => s.id === b.style_id) ? String(b.style_id) : defaultStyleFor(age).id;
 
   // Photos: uploaded files first, then the chosen family photos. Upright, max 1536 px, no EXIF.
-  const photos: { jpg: Buffer; inboxId?: string }[] = [];
+  const photos: { jpg: Buffer; inboxId?: string; name?: string }[] = [];
   if (form && !fromKid) {
     for (const f of form.getAll("photos")) {
       if (photos.length >= MAX_STORY_PHOTOS) break;
@@ -44,7 +46,7 @@ export const POST = withUser(async (req, { user, store }) => {
       if (f.size > MAX_PHOTO_BYTES) return fail(`Zdjęcie „${f.name}” jest za duże (do 20 MB).`);
       const jpg = await sharp(Buffer.from(await f.arrayBuffer())).rotate().resize(1536, 1536, { fit: "inside", withoutEnlargement: true }).jpeg({ quality: 85 }).toBuffer().catch(() => null);
       if (!jpg) return fail(`Nie umiem otworzyć zdjęcia „${f.name}”. To może być format HEIC z iPhone'a: zapisz je jako JPG (albo zrób zrzut ekranu) i dodaj jeszcze raz.`);
-      photos.push({ jpg });
+      photos.push({ jpg, name: f.name });
     }
     for (const id of form.getAll("inbox_ids").map(String)) {
       if (photos.length >= MAX_STORY_PHOTOS) break;
@@ -53,6 +55,13 @@ export const POST = withUser(async (req, { user, store }) => {
       if (jpg) photos.push({ jpg, inboxId: id });
     }
     count = Math.max(count, photos.length);
+    // New photos go to the library, so check its limit before anything is charged.
+    const fresh = photos.filter((p) => !p.inboxId).length;
+    if (fresh && supabaseEnabled()) {
+      const sb = adminReady() ? supabaseAdmin() : await supabaseServer();
+      const limit = await photoLimit(sb);
+      if ((await countPhotos(sb, user.id)) + fresh > limit) return fail(limitMessage(limit), 409);
+    }
     console.info("story photos", { files: form.getAll("photos").length, inbox: form.getAll("inbox_ids").length, used: photos.length });
   }
 
@@ -101,9 +110,15 @@ export const POST = withUser(async (req, { user, store }) => {
     await store.updatePage(page.id, { prompt_en: page.prompt_en });
   }
   const used = photos.flatMap((p) => (p.inboxId ? [p.inboxId] : []));
-  if (used.length && supabaseEnabled()) {
-    const sb = await supabaseServer();
-    await sb.from("fk_photos").update({ used_project_id: project.id }).eq("user_id", user.id).in("id", used);
+  if (supabaseEnabled()) {
+    const sb = adminReady() ? supabaseAdmin() : await supabaseServer();
+    const fresh = photos.filter((p) => !p.inboxId);
+    if (fresh.length) {
+      const saved = await saveInboxPhotos(sb, user.id, user.email ?? "", fresh.map((p, i) => ({ name: p.name || `zdjęcie ${i + 1}`, load: async () => p.jpg })));
+      used.push(...saved.ids);
+      console.info("story photos saved to library", { saved: saved.saved, of: fresh.length });
+    }
+    if (used.length) await sb.from("fk_photos").update({ used_project_id: project.id }).eq("user_id", user.id).in("id", used);
   }
   return json({ project, pages: sorted }, 201);
 });
