@@ -6,15 +6,16 @@ export default async function Projects({ searchParams }: { searchParams: Promise
   const sp = await searchParams;
   const store = await getStore(await requireUser());
   const [kids, all] = await Promise.all([store.listKids(), store.listProjects()]);
-  const tab = sp.zrodlo === "dzieci" ? "kid" : "panel";
+  const tab = sp.zrodlo === "dzieci" ? "kid" : sp.zrodlo === "zdjecia" ? "mail" : "panel";
   const inTab = all.filter((p) => p.source === tab);
   const list = sp.dziecko ? inTab.filter((p) => p.kid_id === sp.dziecko) : inTab;
 
   const tabs = [
     { id: "panel", label: "Książeczki", href: "/panel/projekty", count: all.filter((p) => p.source === "panel").length },
     { id: "kid", label: "Od dzieci", href: "/panel/projekty?zrodlo=dzieci", count: all.filter((p) => p.source === "kid").length },
+    { id: "mail", label: "Ze zdjęć", href: "/panel/projekty?zrodlo=zdjecia", count: all.filter((p) => p.source === "mail").length },
   ];
-  const base = tab === "kid" ? "/panel/projekty?zrodlo=dzieci&" : "/panel/projekty?";
+  const base = tab === "kid" ? "/panel/projekty?zrodlo=dzieci&" : tab === "mail" ? "/panel/projekty?zrodlo=zdjecia&" : "/panel/projekty?";
 
   return (
     <div className="grid gap-5">
@@ -23,7 +24,7 @@ export default async function Projects({ searchParams }: { searchParams: Promise
         <Link href="/panel/nowa" className="btn-primary">+ Nowa kolorowanka</Link>
       </div>
 
-      <div className="flex gap-6 border-b border-line">
+      <div className="flex flex-wrap gap-x-6 border-b border-line">
         {tabs.map((t) => (
           <Link key={t.id} href={t.href} className={`-mb-px flex items-center gap-2 border-b-2 px-1 pb-3 font-bold ${tab === t.id ? "border-grape text-grape" : "border-transparent text-muted"}`}>
             {t.label}

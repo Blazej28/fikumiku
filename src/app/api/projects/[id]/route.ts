@@ -43,15 +43,18 @@ export const POST = withUser<{ id: string }>(async (req, { store }, { id }) => {
 
   if (b.action === "add_pages") {
     const count = Math.max(1, Math.min(20, Number(b.count) || 1));
-    const scene = String(b.scene ?? "").trim();
+    const scene = String(b.scene ?? "").trim().slice(0, 500);
+    // Photo books have no real theme ("zdjęcie"), so a new page needs the parent's own description.
+    if (!scene && project.source === "mail") return fail("Napisz, co ma być na nowej stronie, np. „kotek na kocyku”.");
     const start = pages.length ? Math.max(...pages.map((p) => p.position)) + 1 : 0;
-    const planned = scene ? [] : await planScenes(project.theme, count, project.age_group, project.options.instructions);
+    // One page with a description: draw exactly that. Several: Fiku plans varied scenes around it.
+    const planned = scene && count === 1 ? [] : await planScenes(scene || project.theme, count, project.age_group, project.options.instructions);
     const created = await store.addPages(
       id,
       Array.from({ length: count }, (_, i) =>
-        scene
-          ? { position: start + i, scene, prompt_en: null }
-          : { position: start + i, scene: planned[i]?.pl ?? project.theme, prompt_en: planned[i]?.en ?? project.theme },
+        planned.length
+          ? { position: start + i, scene: planned[i]?.pl ?? planned[0].pl, prompt_en: planned[i]?.en ?? planned[0].en }
+          : { position: start + i, scene, prompt_en: null },
       ),
     );
     return json(created, 201);

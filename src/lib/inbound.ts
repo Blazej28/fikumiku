@@ -2,13 +2,15 @@ import "server-only";
 import { supabaseAdmin } from "./supabase/admin";
 import { SupabaseStore } from "./store/supabase";
 import { projectPdf } from "./projectPdf";
-import { MAIL_REPLY_TO, noticeMailHtml, photoMailHtml, sendMail } from "./mail";
+import { MAIL_REPLY_TO, familyPhotosHtml, noticeMailHtml, photoMailHtml, sendMail } from "./mail";
 import { MAIL_DOMAIN, mailboxAddress } from "./mailbox";
 import { withUsage } from "./usage";
+import { expireInbox, saveInboxPhotos } from "./photoInbox";
 import { MAX_PHOTOS, MAX_PHOTO_BYTES, PHOTOS_PER_DAY, makePhotoBook, photosLeftToday } from "./photoBook";
 
-// Photos e-mailed to a parent's personal address (kasia-x7k2@fikumiku.studio)
-// become coloring pages. The original photo is only held in memory, never stored.
+// Photos e-mailed to a parent's personal address (kasia-7k2q@fikumiku.studio)
+// from the mom herself become coloring pages at once (the photo is only held in memory).
+// Photos from anyone else wait in her inbox in the panel (30 days) until she picks them.
 
 export interface ReceivedEmail {
   email_id: string;
@@ -79,8 +81,27 @@ export async function handleInbound(mail: ReceivedEmail) {
       headers: mail.message_id ? { "In-Reply-To": mail.message_id, References: mail.message_id } : undefined,
     });
 
-  const left = await photosLeftToday(admin, user.id);
   const list = await resend<{ data: ReceivedAttachment[] }>(`/emails/receiving/${mail.email_id}/attachments`);
+  const sender = address(mail.from);
+
+  // Someone else (aunt, grandma) sent photos: keep them for the mom to choose, draw nothing yet.
+  if (sender !== user.email.toLowerCase()) {
+    const images = list.data.filter((a) => a.content_type?.startsWith("image/") && (a.size ?? 0) <= MAX_PHOTO_BYTES);
+    await expireInbox(admin, user.id).catch(() => undefined);
+    const { saved } = images.length
+      ? await saveInboxPhotos(
+          admin,
+          user.id,
+          sender,
+          images.map((p, i) => ({ name: p.filename ?? `zdjęcie ${i + 1}`, load: async () => Buffer.from(await (await fetch(p.download_url)).arrayBuffer()) })),
+        )
+      : { saved: 0 };
+    if (saved) await sendMail(user.email, `${sender} przesyła Ci zdjęcia 📸`, familyPhotosHtml(name, sender, saved, `${SITE}/panel/zdjecia`), [], { replyTo: mailbox });
+    await mark({ user_id: user.id, status: saved ? "inbox" : "no-photo", detail: sender });
+    return;
+  }
+
+  const left = await photosLeftToday(admin, user.id);
   const photos = list.data.filter((a) => a.content_type?.startsWith("image/") && (a.size ?? 0) <= MAX_PHOTO_BYTES).slice(0, Math.min(MAX_PHOTOS, left));
 
   if (!photos.length) {
