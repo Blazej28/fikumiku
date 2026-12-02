@@ -3,26 +3,29 @@ import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { STYLES, defaultStyleFor } from "@/lib/styles";
 import { AGE_GROUPS, FORMATS, type AgeGroup, type Kid, type PageFormat } from "@/lib/types";
+import type { Pack } from "@/lib/packs";
 
 const IDEAS = ["Dinozaury na wakacjach", "Kotki w kosmosie", "Zimowa wioska Mikołaja", "Syrenki i podwodny zamek", "Pojazdy na budowie", "Leśne zwierzątka"];
 
-export default function Creator({ kids, initialStyle, initialKid, pricePerPage = null }: { kids: Kid[]; initialStyle?: string; initialKid?: string; pricePerPage?: number | null }) {
+export default function Creator({ kids, initialStyle, initialKid, pack, pricePerPage = null }: { kids: Kid[]; initialStyle?: string; initialKid?: string; pack?: Pack | null; pricePerPage?: number | null }) {
   const router = useRouter();
   const startKid = kids.find((k) => k.id === initialKid);
   const [kidId, setKidId] = useState(startKid?.id ?? "");
-  const [title, setTitle] = useState("");
-  const [theme, setTheme] = useState("");
-  const [age, setAge] = useState<AgeGroup>(startKid?.age_group ?? "przedszkolak");
-  const [styleId, setStyleId] = useState(initialStyle ?? defaultStyleFor(startKid?.age_group ?? "przedszkolak").id);
+  const [title, setTitle] = useState(pack?.title ?? "");
+  const [theme, setTheme] = useState(pack?.theme ?? "");
+  const [age, setAge] = useState<AgeGroup>(startKid?.age_group ?? pack?.age ?? "przedszkolak");
+  const [styleId, setStyleId] = useState(initialStyle ?? pack?.styleId ?? defaultStyleFor(startKid?.age_group ?? "przedszkolak").id);
   const [audience, setAudience] = useState<"wszystkie" | "dzieci" | "dorośli">("wszystkie");
   const [format, setFormat] = useState<PageFormat>("a4");
-  const [count, setCount] = useState(5);
+  const [count, setCount] = useState(pack ? pack.pages.length : 5);
   const [titlePage, setTitlePage] = useState(true);
   const [blankBacks, setBlankBacks] = useState(false);
   const [border, setBorder] = useState(0);
   const [instructions, setInstructions] = useState("");
-  const [ownScenes, setOwnScenes] = useState(false);
-  const [scenes, setScenes] = useState<string[]>([]);
+  const [ownScenes, setOwnScenes] = useState(Boolean(pack));
+  const [scenes, setScenes] = useState<string[]>(pack ? pack.pages.map((x) => x.pl) : []);
+  // English scenes from the pack; a page the mom rewrites gets translated again.
+  const [scenesEn, setScenesEn] = useState<string[]>(pack ? pack.pages.map((x) => x.en) : []);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
 
@@ -51,6 +54,7 @@ export default function Creator({ kids, initialStyle, initialKid, pricePerPage =
         title, theme, age_group: age, style_id: styleId, format, page_count: count,
         title_page: titlePage, blank_backs: blankBacks, border, instructions,
         kid_id: kidId || null, scenes: ownScenes ? scenes.slice(0, count) : [],
+        scenes_en: ownScenes ? scenesEn.slice(0, count) : [], allow_text: Boolean(pack?.allowText),
       }),
     });
     const data = await res.json();
@@ -67,6 +71,12 @@ export default function Creator({ kids, initialStyle, initialKid, pricePerPage =
   return (
     <form onSubmit={submit} className="grid max-w-4xl gap-5">
       <h1 className="text-3xl font-black">Nowa kolorowanka</h1>
+      {pack && (
+        <p className="card flex items-center gap-3 p-4 text-sm">
+          <span className="text-3xl">{pack.emoji}</span>
+          <span>Gotowy pakiet <b>{pack.name}</b>: {pack.pages.length} stron już opisanych. Możesz zmienić styl, wiek, format albo dowolną stronę.</span>
+        </p>
+      )}
 
       <section className={section}>
         <h2 className="flex items-center gap-3 text-xl font-black">{num(1)} O czym i dla kogo?</h2>
@@ -156,7 +166,7 @@ export default function Creator({ kids, initialStyle, initialKid, pricePerPage =
           <div className="grid gap-2">
             <p className="text-sm text-muted">Puste pola Fiku wymyśli sam.</p>
             {Array.from({ length: count }, (_, i) => (
-              <input key={i} className="input" value={scenes[i] ?? ""} onChange={(e) => { const s = [...scenes]; s[i] = e.target.value; setScenes(s); }} placeholder={`Strona ${i + 1}`} />
+              <input key={i} className="input" value={scenes[i] ?? ""} onChange={(e) => { const s = [...scenes]; s[i] = e.target.value; setScenes(s); const en = [...scenesEn]; en[i] = ""; setScenesEn(en); }} placeholder={`Strona ${i + 1}`} />
             ))}
           </div>
         )}

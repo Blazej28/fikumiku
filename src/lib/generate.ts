@@ -1,5 +1,6 @@
 import "server-only";
 import { randomUUID } from "crypto";
+import sharp from "sharp";
 import { buildImagePrompt } from "./styles";
 import { generateImage } from "./images/providers";
 import { toPrintableLineArt } from "./images/process";
@@ -18,15 +19,23 @@ export async function generatePage(store: Store, page: Page): Promise<Page> {
 
   await store.updatePage(page.id, { status: "generating", error: null });
   try {
-    const sceneEn = page.prompt_en || (await sceneToEnglish(page.scene));
+    const sceneEn = page.prompt_en || (await sceneToEnglish(page.scene, project.options.allowText));
     const prompt = buildImagePrompt({
       styleId: project.style_id,
       age: project.age_group,
       scene: sceneEn,
       instructions: project.options.instructions,
+      allowText: project.options.allowText,
     });
-    const raw = await generateImage({ prompt, portrait: project.format !== "square", landscape: isLandscape(project.format), seed: page.id + Date.now() });
-    const png = await toPrintableLineArt(raw, project.format);
+    // A page the parent turned keeps its own orientation when redrawn.
+    let format = project.format;
+    if ((format === "a4" || format === "a4-poziomo") && page.image_path) {
+      const old = await store.getImage(page.image_path);
+      const meta = old ? await sharp(old).metadata().catch(() => null) : null;
+      if (meta?.width && meta.height) format = meta.width > meta.height ? "a4-poziomo" : "a4";
+    }
+    const raw = await generateImage({ prompt, portrait: format !== "square", landscape: isLandscape(format), seed: page.id + Date.now() });
+    const png = await toPrintableLineArt(raw, format);
     const imagePath = `${project.id}/${page.id}-${randomUUID().slice(0, 8)}.png`;
     await store.putImage(imagePath, png);
     if (page.image_path) await store.deleteImages([page.image_path]).catch(() => undefined);
