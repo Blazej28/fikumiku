@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 const ITEMS = [
   { href: "/panel", label: "Pulpit", icon: "🏠" },
   { href: "/panel/nowa", label: "Nowa kolorowanka", icon: "✨" },
+  { href: "/panel/pakiety", label: "Okazje i pakiety", icon: "📅" },
   { href: "/panel/zdjecia", label: "Z Twoich zdjęć", icon: "📸" },
   { href: "/panel/projekty", label: "Projekty", icon: "📚" },
   { href: "/panel/dzieci", label: "Dzieci", icon: "🧒" },

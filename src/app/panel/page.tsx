@@ -7,11 +7,19 @@ import { STYLES } from "@/lib/styles";
 import InviteForm from "@/components/InviteForm";
 import { getMailbox } from "@/lib/mailbox";
 import { adminReady } from "@/lib/supabase/admin";
+import { PACKS, daysUntil, formatDay, nextDate } from "@/lib/packs";
 
 export default async function Dashboard() {
   const user = await requireUser();
   const store = await getStore(user);
   const [kids, projects, mailbox] = await Promise.all([store.listKids(), store.listProjects({ limit: 4 }), getMailbox(user)]);
+
+  const today = new Date();
+  const upcoming = PACKS.filter((p) => p.kind === "okazja" && p.date)
+    .map((p) => ({ p, d: nextDate(p.date, today)! }))
+    .map((x) => ({ ...x, days: daysUntil(x.d, today) }))
+    .filter((x) => x.days <= 30)
+    .sort((a, b) => a.days - b.days)[0];
 
   const tiles = [
     { href: "/panel/nowa", icon: "✨", title: "Nowa kolorowanka", text: "Książeczka z wieloma stronami albo pojedyncza strona", color: "bg-orange text-white" },
@@ -42,6 +50,16 @@ export default async function Dashboard() {
           </Link>
         ))}
       </div>
+
+      {upcoming && (
+        <Link href={`/panel/nowa?pakiet=${upcoming.p.id}`} className="card flex items-center gap-4 border-orange p-5 transition hover:-translate-y-0.5">
+          <span className="text-4xl">{upcoming.p.emoji}</span>
+          <span className="grid">
+            <span className="text-lg font-black">{upcoming.p.name} {upcoming.days === 0 ? "dziś" : upcoming.days === 1 ? "jutro" : `za ${upcoming.days} dni`} ({formatDay(upcoming.d)})</span>
+            <span className="text-sm text-muted">Gotowy pakiet {upcoming.p.pages.length} kolorowanek. Kliknij, zmień po swojemu i drukuj.</span>
+          </span>
+        </Link>
+      )}
 
       {mailbox && (
         <div className="card grid gap-2 p-5">

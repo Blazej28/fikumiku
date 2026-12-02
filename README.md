@@ -44,3 +44,11 @@ Każde narysowanie kolorowanki i każda rozmowa z Fiku zapisuje się w tabeli `f
 (tokeny × cennik z `src/lib/pricing.ts`, ceny obrazków można nadpisać zmiennymi `OPENAI_IMAGE_PRICE_*`).
 Panel: `/panel/admin`. Dostęp mają adresy z tabeli `fk_admins` (dodaj w SQL Editor:
 `insert into public.fk_admins (email) values ('twoj@email.pl');`). Schemat: `supabase/usage.sql`.
+
+## Okazje i pakiety
+
+`/panel/pakiety`: kalendarz okazji (święta, Dzień Mamy, urodziny dzieci) i pakiety do nauki (alfabet, cyferki, angielski, kształty). Pakiet tylko wypełnia kreator (`/panel/nowa?pakiet=<id>`), dane są w `src/lib/packs.ts`.
+Pakiety edukacyjne mają `allowText`, więc model obrazów rysuje duże litery i cyfry do pokolorowania.
+
+Przypomnienia mailem: tabela `fk_reminders` (`supabase/reminders.sql`) i codzienny cron Vercela `/api/cron/reminders` (`vercel.json`, 6:00 UTC).
+Potrzebne zmienne: `CRON_SECRET` (dowolny długi ciąg), `SUPABASE_SERVICE_ROLE_KEY`, `RESEND_API_KEY`.

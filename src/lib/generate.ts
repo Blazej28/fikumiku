@@ -18,12 +18,13 @@ export async function generatePage(store: Store, page: Page): Promise<Page> {
 
   await store.updatePage(page.id, { status: "generating", error: null });
   try {
-    const sceneEn = page.prompt_en || (await sceneToEnglish(page.scene));
+    const sceneEn = page.prompt_en || (await sceneToEnglish(page.scene, project.options.allowText));
     const prompt = buildImagePrompt({
       styleId: project.style_id,
       age: project.age_group,
       scene: sceneEn,
       instructions: project.options.instructions,
+      allowText: project.options.allowText,
     });
     const raw = await generateImage({ prompt, portrait: project.format !== "square", landscape: isLandscape(project.format), seed: page.id + Date.now() });
     const png = await toPrintableLineArt(raw, project.format);

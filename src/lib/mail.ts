@@ -97,3 +97,12 @@ export function photoWelcomeHtml(name: string, mailbox: string) {
     <p style="font-size:16px;line-height:1.5;margin:0 0 12px">Zdjęcia możesz też zawsze wysyłać na swój osobisty adres:<br><b style="font-size:18px">${esc(mailbox)}</b><br>Warto dodać go do kontaktów.</p>
     <p style="font-size:14px;line-height:1.5;color:#6f6787;margin:0">Do 3 zdjęć w jednym mailu. Oryginalnych zdjęć nie zapisujemy, zostaje tylko gotowa kolorowanka w Twoim panelu.</p>`);
 }
+
+/** Reminder a few days before an occasion, with a link to the ready-made pack. */
+export function reminderHtml(name: string, opts: { occasion: string; emoji: string; when: string; days: number; link: string; pages: number }) {
+  const inDays = opts.days === 1 ? "jutro" : `za ${opts.days} dni`;
+  return frame(`<h1 style="font-size:22px;margin:0 0 12px">Cześć ${esc(name)}! ${opts.emoji} ${esc(opts.occasion)} już ${inDays}</h1>
+    <p style="font-size:16px;line-height:1.5;margin:0 0 16px">${esc(opts.occasion)} wypada ${esc(opts.when)}. Fiku ma gotowy pakiet: ${opts.pages} kolorowanek, które możesz zmienić po swojemu i wydrukować w kilka minut.</p>
+    <p style="margin:0 0 16px"><a href="${esc(opts.link)}" style="display:inline-block;background:#ff8a3d;color:#fff;font-weight:bold;text-decoration:none;padding:12px 20px;border-radius:999px">Zrób kolorowanki</a></p>
+    <p style="font-size:13px;line-height:1.5;color:#6f6787;margin:0">Przypomnienia wyłączysz w panelu, w zakładce Okazje i pakiety.</p>`);
+}
