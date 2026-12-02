@@ -25,7 +25,7 @@ function groupBy(rows: Usage[], key: (r: Usage) => string): [string, Group][] {
     const g = m.get(k) ?? { cost: 0, images: 0, texts: 0 };
     g.cost += Number(r.cost_usd);
     if (r.kind === "image") g.images++;
-    else g.texts++;
+    else if (r.kind === "text") g.texts++;
     m.set(k, g);
   }
   return [...m.entries()].sort((a, b) => b[1].cost - a[1].cost);
@@ -147,7 +147,7 @@ export default async function Admin({ searchParams }: { searchParams: Promise<{ 
                     {new Date(r.created_at).toLocaleString("pl-PL", { timeZone: "Europe/Warsaw", day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" })}
                   </td>
                   <td className="px-3 py-2">
-                    {r.kind === "image" ? "🖍️" : "💬"} {r.purpose}
+                    {r.kind === "image" ? "🖍️" : r.kind === "puzzle" ? "🧩" : "💬"} {r.purpose}
                   </td>
                   <td className="px-3 py-2 text-muted">{r.kid_name ?? r.user_email}</td>
                   <td className="px-3 py-2 text-muted">{r.model}</td>

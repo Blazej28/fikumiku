@@ -33,12 +33,21 @@ export const POST = withUser(async (req, { store }) => {
       fee_percent: clamp(s.fee_percent, 0, 20, 2.5),
       page_price_pln: pagePrice ? clamp(pagePrice, 0.01, 100, 0.3) : null,
       est_image_cost_usd: clamp(s.est_image_cost_usd, 0.0001, 5, 0.035),
+      puzzle_price_percent: clamp(s.puzzle_price_percent, 0, 200, 50),
       signup_bonus_pln: clamp(s.signup_bonus_pln, 0, 100, 0),
       min_topup_pln: Math.round(clamp(s.min_topup_pln, 2, 500, 10)),
       topup_options: options.length ? options : [20, 50, 100],
       updated_at: new Date().toISOString(),
     };
     const { error } = await sb.from("fk_billing_settings").update(patch).eq("id", 1);
+    if (error && /puzzle_price_percent/.test(error.message)) {
+      // The activity-book price column comes from supabase/activity-books-billing.sql.
+      const { puzzle_price_percent: _skip, ...rest } = patch;
+      void _skip;
+      const retry = await sb.from("fk_billing_settings").update(rest).eq("id", 1);
+      if (retry.error) return fail(retry.error.message, 500);
+      return json({ ok: true, warning: "Zapisane, ale cena activity booków wymaga uruchomienia supabase/activity-books-billing.sql." });
+    }
     if (error) return fail(error.message, 500);
     return json({ ok: true });
   }

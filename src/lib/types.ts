@@ -80,7 +80,8 @@ export interface Usage {
   kid_name: string | null;
   project_id: string | null;
   page_id: string | null;
-  kind: "image" | "text";
+  kind: "image" | "text" | "puzzle"; // puzzle = activity-book pages (no AI cost, priced per page)
+  units?: number; // pages charged by this entry (activity books)
   provider: string;
   model: string;
   purpose: string;

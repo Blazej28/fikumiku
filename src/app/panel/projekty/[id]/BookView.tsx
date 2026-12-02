@@ -14,7 +14,9 @@ const parse = (p: Page): BookPage | CoverPage | null => {
   }
 };
 
-export default function BookView({ project: initial, initialPages, kid }: { project: Project; initialPages: Page[]; kid?: Kid }) {
+const zl = (v: number) => `${v.toLocaleString("pl-PL", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} zł`;
+
+export default function BookView({ project: initial, initialPages, kid, pagePrice }: { project: Project; initialPages: Page[]; kid?: Kid; pagePrice: number | null }) {
   const router = useRouter();
   const [project, setProject] = useState(initial);
   const [pages, setPages] = useState(initialPages);
@@ -160,7 +162,8 @@ export default function BookView({ project: initial, initialPages, kid }: { proj
             {PUZZLE_KINDS.map((k) => <option key={k.id} value={k.id}>{k.emoji} {k.label}</option>)}
           </select>
           <input type="number" min={1} max={20} className="input" value={addCount} onChange={(e) => setAddCount(Number(e.target.value))} />
-          <button onClick={() => act({ action: "add", kind: addKind, count: addCount }, "add")} disabled={Boolean(busy)} className="btn-soft">{busy === "add" ? "Układam…" : "+ Dodaj"}</button>
+          <button onClick={() => act({ action: "add", kind: addKind, count: addCount }, "add")} disabled={Boolean(busy)} className="btn-soft">{busy === "add" ? "Układam…" : `+ Dodaj${pagePrice ? ` (${zl(addCount * pagePrice)})` : ""}`}</button>
+          {pagePrice ? <p className="text-xs text-muted">„Inna wersja” strony kosztuje {zl(pagePrice)}.</p> : null}
         </div>
       </div>
     </div>
