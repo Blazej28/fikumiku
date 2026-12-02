@@ -92,9 +92,11 @@ export async function makePhotoBook(
     try {
       const l = loaded[i];
       if (l instanceof Error) throw l;
-      const art = await photoToLineArt(l.png, { portrait: !landscape, ageHint, seed: page.id });
+      // "auto": every page follows its own photo; otherwise the parent's choice for all.
+      const wide = orientation === "auto" ? l.wide : landscape;
+      const art = await photoToLineArt(l.png, { portrait: !wide, ageHint, seed: page.id });
       const imagePath = `${project.id}/${page.id}-${randomUUID().slice(0, 8)}.png`;
-      await store.putImage(imagePath, await toPrintableLineArt(art, format));
+      await store.putImage(imagePath, await toPrintableLineArt(art, wide ? "a4-poziomo" : "a4"));
       await store.updatePage(page.id, { status: "done", image_path: imagePath });
     } catch (e) {
       const message = e instanceof Error ? e.message : String(e);
