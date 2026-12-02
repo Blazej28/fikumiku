@@ -83,6 +83,9 @@ export default function KidStudio({ kid, gallery: initialGallery }: { kid: Kid; 
       const d = { pageId, image: page.image_path, title };
       setCurrent(d);
       setGallery((g) => [d, ...g.filter((x) => x.pageId !== pageId)]);
+      setMood("happy");
+      setBubble("Ta-dam!");
+      await new Promise((r) => setTimeout(r, 1800));
       say("Gotowe! Możesz ją wydrukować i kolorować.");
     } catch {
       say("Ojej, kredka mi się złamała. Spróbujmy jeszcze raz!");

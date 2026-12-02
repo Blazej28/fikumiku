@@ -1,3 +1,7 @@
-`fiku.png` to postać Fiku (skaczący ołówek). Podmień plik, żeby zmienić wygląd asystenta.
-Gdy pliku nie ma, aplikacja pokazuje rysunkowy ołówek zastępczy.
-Źródła grafik w pełnej rozdzielczości: `assets/fiku-zrodlo.webp`, `assets/logo-zrodlo.webp`.
+Postać Fiku składa się z warstw wyciętych z `assets/fiku-zrodlo.webp`:
+`fiku-cialo.webp` (ołówek) i `fiku-iskry.webp` (iskierki). Oczy (mruganie) i buzia (mówienie)
+są rysowane w `src/components/Fiku.tsx`.
+
+Nowa grafika: podmień `assets/fiku-zrodlo.webp` i uruchom `node scripts/fiku-layers.mjs`
+(przy innej pozie trzeba też poprawić położenie oczu i buzi w Fiku.tsx).
+Podgląd wszystkich nastrojów: strona `/fiku`.
