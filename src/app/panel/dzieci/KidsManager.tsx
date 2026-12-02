@@ -3,6 +3,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { AGE_GROUPS, type AgeGroup, type Kid } from "@/lib/types";
+import HeroEditor from "./HeroEditor";
 
 const AVATARS = ["🦄", "🦖", "🐱", "🐶", "🦊", "🐼", "🐸", "🚀", "🧚", "🦁", "🐙", "🌈"];
 const COLORS = ["#ffb703", "#ff8a3d", "#ef476f", "#7c5cff", "#2ec4b6", "#3a86ff", "#8ac926"];
@@ -39,7 +40,7 @@ export default function KidsManager({ initial }: { initial: Kid[] }) {
   }
 
   async function remove(kid: Kid) {
-    if (!window.confirm(`Usunąć profil ${kid.name}? Kolorowanki zostaną w projektach.`)) return;
+    if (!window.confirm(`Usunąć profil ${kid.name}? Kolorowanki zostaną w projektach, a prace pokolorowane na ekranie zostaną usunięte.`)) return;
     await fetch(`/api/kids/${kid.id}`, { method: "DELETE" });
     setKids(kids.filter((k) => k.id !== kid.id));
     router.refresh();
@@ -62,6 +63,7 @@ export default function KidsManager({ initial }: { initial: Kid[] }) {
               <button onClick={() => start(k)} className="btn-soft px-4 py-2 text-sm">Edytuj</button>
               <button onClick={() => remove(k)} className="px-2 text-sm text-muted underline">Usuń</button>
             </div>
+            <HeroEditor kid={k} onChange={(h) => setKids((list) => list.map((x) => (x.id === k.id ? { ...x, ...h } : x)))} />
           </div>
         ))}
         {editing === null && (

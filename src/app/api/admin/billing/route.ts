@@ -35,20 +35,29 @@ export const POST = withUser(async (req, { store }) => {
       est_image_cost_usd: clamp(s.est_image_cost_usd, 0.0001, 5, 0.035),
       puzzle_price_percent: clamp(s.puzzle_price_percent, 0, 200, 50),
       signup_bonus_pln: clamp(s.signup_bonus_pln, 0, 100, 0),
+      referral_bonus_pln: clamp(s.referral_bonus_pln, 0, 100, 5),
       min_topup_pln: Math.round(clamp(s.min_topup_pln, 2, 500, 10)),
       topup_options: options.length ? options : [20, 50, 100],
       updated_at: new Date().toISOString(),
     };
-    const { error } = await sb.from("fk_billing_settings").update(patch).eq("id", 1);
-    if (error && /puzzle_price_percent/.test(error.message)) {
-      // The activity-book price column comes from supabase/activity-books-billing.sql.
-      const { puzzle_price_percent: _skip, ...rest } = patch;
+    // Columns from later SQL files (activity-books-billing.sql, referrals-vouchers.sql) may be missing: save the rest.
+    const optional = ["puzzle_price_percent", "referral_bonus_pln"] as const;
+    let row: Record<string, unknown> = patch;
+    const skipped: string[] = [];
+    let { error } = await sb.from("fk_billing_settings").update(row).eq("id", 1);
+    for (let i = 0; error && i < optional.length; i++) {
+      const col = optional.find((c) => c in row && error!.message.includes(c));
+      if (!col) break;
+      const { [col]: _skip, ...rest } = row;
       void _skip;
-      const retry = await sb.from("fk_billing_settings").update(rest).eq("id", 1);
-      if (retry.error) return fail(retry.error.message, 500);
-      return json({ ok: true, warning: "Zapisane, ale cena activity booków wymaga uruchomienia supabase/activity-books-billing.sql." });
+      row = rest;
+      skipped.push(col);
+      ({ error } = await sb.from("fk_billing_settings").update(row).eq("id", 1));
     }
     if (error) return fail(error.message, 500);
+    if (skipped.includes("puzzle_price_percent")) {
+      return json({ ok: true, warning: "Zapisane, ale cena activity booków wymaga uruchomienia supabase/activity-books-billing.sql." });
+    }
     return json({ ok: true });
   }
 

@@ -22,6 +22,9 @@ export default function Creator({ kids, initialStyle, initialKid, pack, pricePer
   const [blankBacks, setBlankBacks] = useState(false);
   const [border, setBorder] = useState(0);
   const [instructions, setInstructions] = useState("");
+  const [nameOn, setNameOn] = useState(false);
+  const [asHero, setAsHero] = useState(true);
+  const [nameText, setNameText] = useState(startKid?.name ?? "");
   const [ownScenes, setOwnScenes] = useState(Boolean(pack));
   const [scenes, setScenes] = useState<string[]>(pack ? pack.pages.map((x) => x.pl) : []);
   // English scenes from the pack; a page the mom rewrites gets translated again.
@@ -38,6 +41,7 @@ export default function Creator({ kids, initialStyle, initialKid, pack, pricePer
     setKidId(id);
     const kid = kids.find((k) => k.id === id);
     if (kid) {
+      setNameText(kid.name);
       setAge(kid.age_group);
       setStyleId(defaultStyleFor(kid.age_group).id);
     }
@@ -53,6 +57,8 @@ export default function Creator({ kids, initialStyle, initialKid, pack, pricePer
       body: JSON.stringify({
         title, theme, age_group: age, style_id: styleId, format, page_count: count,
         title_page: titlePage, blank_backs: blankBacks, border, instructions,
+        name_on_page: nameOn ? nameText : "",
+        kid_hero: asHero,
         kid_id: kidId || null, scenes: ownScenes ? scenes.slice(0, count) : [],
         scenes_en: ownScenes ? scenesEn.slice(0, count) : [], allow_text: Boolean(pack?.allowText),
       }),
@@ -153,6 +159,23 @@ export default function Creator({ kids, initialStyle, initialKid, pack, pricePer
             <input type="range" min={0} max={5} value={border} onChange={(e) => setBorder(Number(e.target.value))} className="w-full accent-grape" />
           </label>
         </div>
+        <div className="flex flex-wrap items-center gap-3 rounded-2xl bg-cream p-3">
+          <label className="flex items-center gap-3 font-bold"><input type="checkbox" className="h-5 w-5 accent-grape" checked={nameOn} onChange={(e) => setNameOn(e.target.checked)} /> ✨ Imię dziecka na każdej stronie</label>
+          {nameOn && (
+            <input aria-label="Imię na stronie" className="input max-w-56" maxLength={24} value={nameText} onChange={(e) => setNameText(e.target.value)} placeholder="np. Zosia" />
+          )}
+          <p className="w-full text-sm text-muted">Duże, grube litery u góry strony, do pokolorowania. Nic nie kosztuje.</p>
+        </div>
+        {(() => {
+          const kid = kids.find((k) => k.id === kidId);
+          return kid?.hero ? (
+            <label className="flex items-center gap-3 rounded-2xl bg-cream p-3 font-bold">
+              <input type="checkbox" className="h-5 w-5 accent-grape" checked={asHero} onChange={(e) => setAsHero(e.target.checked)} />
+              🦸 {kid.name} jako bohater na każdej stronie
+              <span className="text-sm font-normal text-muted">({kid.hero_pl})</span>
+            </label>
+          ) : null;
+        })()}
       </section>
 
       <section className={section}>

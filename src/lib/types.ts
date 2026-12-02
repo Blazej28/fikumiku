@@ -18,6 +18,10 @@ export interface Kid {
   avatar: string; // emoji
   color: string; // hex
   daily_limit: number;
+  /** "Bohater dziecka": how the child looks as a cartoon character (English, for the image model). */
+  hero?: string | null;
+  /** The same description in Polish, shown to the mom (she can edit it). */
+  hero_pl?: string | null;
   created_at: string;
 }
 
@@ -26,6 +30,8 @@ export interface ProjectOptions {
   blankBacks: boolean; // every other page blank
   border: number; // 0 = none, 1–5 thickness
   instructions: string; // applies to every page
+  nameOnPage?: string; // child's name in bubble letters at the top of every page
+  story?: boolean; // a tale: each page.scene holds the story text printed under the picture
   allowText?: boolean; // education packs: big letters, numbers or words on the page
   book?: BookOptions; // activity books only
 }
@@ -54,6 +60,18 @@ export interface Page {
   status: PageStatus;
   image_path: string | null;
   error: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+/** A page the child coloured on screen (finger / mouse), kept in their gallery. */
+export interface Artwork {
+  id: string;
+  user_id: string;
+  kid_id: string;
+  page_id: string | null;
+  title: string;
+  image_path: string;
   created_at: string;
   updated_at: string;
 }

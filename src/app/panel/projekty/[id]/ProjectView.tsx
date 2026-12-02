@@ -278,12 +278,12 @@ export default function ProjectView({ project, initialPages, kid, autostart }: {
                   </div>
                 </>
               ) : (
-                <p className="line-clamp-3 text-sm">{p.scene}</p>
+                <p className={`text-sm ${project.options.story ? "" : "line-clamp-3"}`}>{p.scene}</p>
               )}
               {editing !== p.id && (
                 <div className="mt-auto flex flex-wrap gap-x-3 gap-y-1 pt-1 text-xs font-bold">
                   <button disabled={p.status === "generating"} onClick={() => runQueue([p.id])} className="text-grape disabled:opacity-40">↻ Jeszcze raz</button>
-                  <button onClick={() => { setEditing(p.id); setSceneDraft(p.scene); }} className="text-grape">✎ Zmień opis</button>
+                  <button onClick={() => { setEditing(p.id); setSceneDraft(p.scene); }} className="text-grape">{project.options.story ? "✎ Zmień tekst" : "✎ Zmień opis"}</button>
                   {turnable && p.status === "done" && p.image_path && (
                     <button disabled={turning} onClick={() => rotate(p)} className="text-grape disabled:opacity-40" title="Zmień orientację tej strony">
                       {wide[p.id] ? "▯ Pionowo" : "▭ Poziomo"}
