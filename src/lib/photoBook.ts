@@ -9,7 +9,7 @@ import { AGE_GROUPS, type AgeGroup, type Kid, type PageFormat } from "./types";
 import type { Store } from "./store/types";
 
 // Turns parents' photos (from e-mail or the panel upload) into a coloring book.
-// Photos the mom sends herself are only held in memory; family photos wait in the inbox (photoInbox.ts).
+// The photos are kept in the mom's photo library (photoInbox.ts).
 
 export const MAX_PHOTOS = 3;
 export const MAX_PHOTO_BYTES = 20 * 1024 * 1024;

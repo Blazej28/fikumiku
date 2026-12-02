@@ -116,7 +116,7 @@ export default async function Dashboard() {
           <span className="grid h-12 w-12 place-items-center rounded-2xl bg-grape-soft text-grape"><Icon name="mail" size={22} /></span>
           <div className="grid gap-2">
             <h2 className="text-xl font-semibold">Kolorowanka ze zdjęcia, mailem</h2>
-            <p className="text-sm text-muted">Wyślij zdjęcie (dziecka, zwierzaka, wycieczki) na swój osobisty adres. Fiku zamieni je w kolorowankę i odeśle PDF na {user.email}. Oryginalnego zdjęcia nie zapisujemy.</p>
+            <p className="text-sm text-muted">Wyślij zdjęcie (dziecka, zwierzaka, wycieczki) na swój osobisty adres. Fiku zamieni je w kolorowankę i odeśle PDF na {user.email}. Zdjęcie zostanie też w zakładce „Z Twoich zdjęć”.</p>
             <p className="select-all break-all rounded-2xl border border-dashed border-grape/30 bg-cream px-4 py-2 text-lg font-black text-grape">{mailbox}</p>
             <Link href="/panel/zdjecia" className="btn-soft justify-self-start">Wgraj zdjęcie albo włącz wysyłkę mailem <Icon name="arrowRight" size={16} /></Link>
           </div>

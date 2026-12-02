@@ -56,7 +56,7 @@ export default function FamilyInbox({ initial, limit, myEmail, hasMailbox }: { i
           )}
         </div>
         <p className="text-muted">
-          Zdjęcia od bliskich (wysłane na Twój adres) i te dodane do bajek. Fiku nic z nich nie rysuje sam: zaznacz do {MAX} zdjęć i kliknij „Zrób kolorowankę”. Zdjęcia zostają tu, dopóki ich nie usuniesz.
+          Twoje zdjęcia, zdjęcia od bliskich (wysłane na Twój adres) i te dodane do bajek. Fiku nic z nich nie rysuje sam: zaznacz do {MAX} zdjęć i kliknij „Zrób kolorowankę”. Zdjęcia zostają tu, dopóki ich nie usuniesz.
         </p>
         {limit > 0 && photos.length >= limit && (
           <p className="mt-2 rounded-2xl bg-berry/10 p-3 text-sm font-bold text-berry">
