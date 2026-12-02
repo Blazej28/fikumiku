@@ -48,7 +48,7 @@ export default async function Dashboard() {
           <h2 className="text-lg font-black">📸 Kolorowanka ze zdjęcia</h2>
           <p className="text-sm text-muted">Wyślij zdjęcie (dziecka, zwierzaka, wycieczki) na swój osobisty adres. Fiku zamieni je w kolorowankę i odeśle PDF na {user.email}. Oryginalnego zdjęcia nie zapisujemy.</p>
           <p className="select-all break-all rounded-2xl bg-cream px-4 py-2 text-lg font-black">{mailbox}</p>
-          <p className="text-xs text-muted">Możesz też po prostu odpisać na maila z kolorowanką i dołączyć zdjęcie.</p>
+          <Link href="/panel/zdjecia" className="btn-soft justify-self-start">Wgraj zdjęcie albo włącz wysyłkę mailem →</Link>
         </div>
       )}
 

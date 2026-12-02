@@ -81,3 +81,11 @@ export function giftMailHtml(sender: string, title: string) {
     <p style="font-size:16px;line-height:1.5;margin:0 0 16px">W załączniku jest <b>„${esc(title)}”</b> w PDF, gotowa do druku. Miłego kolorowania!</p>
     <p style="font-size:14px;line-height:1.5;color:#6f6787;margin:0">Kolorowanka powstała w <a href="https://fikumiku.studio" style="color:#7c4dff">Fikumiku</a>, gdzie dzieci rysują razem z ołówkiem Fiku.</p>`);
 }
+
+/** "Turn on" e-mail: the parent replies to it with photos (Reply-To is her personal address). */
+export function photoWelcomeHtml(name: string, mailbox: string) {
+  return frame(`<h1 style="font-size:22px;margin:0 0 12px">Cześć ${esc(name)}! Kolorowanki z Twoich zdjęć są włączone 📸</h1>
+    <p style="font-size:16px;line-height:1.5;margin:0 0 12px">Odpisz na tego maila i dołącz zdjęcie: z wakacji, ulubionego zwierzaka, rodzinnej wycieczki. Fiku zamieni je w kolorowankę i odeśle PDF do druku, zwykle w ciągu minuty lub dwóch.</p>
+    <p style="font-size:16px;line-height:1.5;margin:0 0 12px">Zdjęcia możesz też zawsze wysyłać na swój osobisty adres:<br><b style="font-size:18px">${esc(mailbox)}</b><br>Warto dodać go do kontaktów.</p>
+    <p style="font-size:14px;line-height:1.5;color:#6f6787;margin:0">Do 3 zdjęć w jednym mailu. Oryginalnych zdjęć nie zapisujemy, zostaje tylko gotowa kolorowanka w Twoim panelu.</p>`);
+}
