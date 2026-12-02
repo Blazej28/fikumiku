@@ -36,3 +36,10 @@ npm run dev
 2. Authentication → URL Configuration: dodaj adres strony (np. `https://fikumiku.studio`) i `https://fikumiku.studio/auth/callback`.
 3. Opcjonalnie włącz logowanie Google w Authentication → Providers.
 4. Wpisz URL i anon key w zmiennych środowiskowych na Vercelu.
+
+## Superadmin: licznik kosztów AI
+
+Każde narysowanie kolorowanki i każda rozmowa z Fiku zapisuje się w tabeli `fk_usage` z szacunkowym kosztem
+(tokeny × cennik z `src/lib/pricing.ts`, ceny obrazków można nadpisać zmiennymi `OPENAI_IMAGE_PRICE_*`).
+Panel: `/panel/admin`. Dostęp mają adresy z tabeli `fk_admins` (dodaj w SQL Editor:
+`insert into public.fk_admins (email) values ('twoj@email.pl');`). Schemat: `supabase/usage.sql`.

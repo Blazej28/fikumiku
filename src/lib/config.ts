@@ -8,7 +8,7 @@ export const config = {
   imageProvider: (process.env.IMAGE_PROVIDER ?? "demo") as "demo" | "openai" | "replicate",
   openaiImageModel: process.env.OPENAI_IMAGE_MODEL ?? "gpt-image-1.5",
   replicateModel: process.env.REPLICATE_MODEL ?? "black-forest-labs/flux-schnell",
-  claudeModel: process.env.CLAUDE_MODEL ?? "claude-opus-5-5",
+  claudeModel: process.env.CLAUDE_MODEL ?? "claude-haiku-5-5",
   sessionSecret: process.env.SESSION_SECRET ?? "fikumiku-dev-secret-change-me",
   defaultKidDailyLimit: Number(process.env.KID_DAILY_LIMIT ?? 10),
 };

@@ -4,6 +4,7 @@ import { buildImagePrompt } from "./styles";
 import { generateImage } from "./images/providers";
 import { toPrintableLineArt } from "./images/process";
 import { sceneToEnglish } from "./ai";
+import { setUsageMeta } from "./usage";
 import type { Store } from "./store/types";
 import type { Page } from "./types";
 
@@ -11,6 +12,8 @@ import type { Page } from "./types";
 export async function generatePage(store: Store, page: Page): Promise<Page> {
   const project = await store.getProject(page.project_id);
   if (!project) throw new Error("Nie znaleziono projektu.");
+  const kid = project.kid_id ? await store.getKid(project.kid_id) : null;
+  setUsageMeta({ project_id: project.id, page_id: page.id, kid_id: project.kid_id, kid_name: kid?.name ?? null });
 
   await store.updatePage(page.id, { status: "generating", error: null });
   try {

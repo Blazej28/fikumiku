@@ -1,8 +1,8 @@
 import { promises as fs } from "fs";
 import path from "path";
 import { randomUUID } from "crypto";
-import type { Kid, Page, Project } from "../types";
-import type { NewKid, NewPage, NewProject, Store } from "./types";
+import type { Kid, Page, Project, Usage } from "../types";
+import type { NewKid, NewPage, NewProject, NewUsage, Store } from "./types";
 
 // Development store: one JSON file + an images folder. Not for Vercel
 // (read-only disk) – there the Supabase store is used.
@@ -20,6 +20,7 @@ interface Db {
   kids: Kid[];
   projects: Project[];
   pages: Page[];
+  usage?: Usage[];
 }
 
 export const DATA_DIR = process.env.FIKUMIKU_DATA_DIR ?? path.join(process.cwd(), ".data");
@@ -191,5 +192,17 @@ export class LocalStore implements Store {
   }
   async deleteImages(paths: string[]) {
     await Promise.all(paths.map((p) => fs.rm(safeImagePath(p), { force: true })));
+  }
+
+  async logUsage(u: NewUsage, userEmail: string) {
+    await withDb((db) => {
+      (db.usage ??= []).push({ ...u, id: randomUUID(), user_id: this.userId, user_email: userEmail, created_at: now() } as Usage);
+    }, true);
+  }
+  async isAdmin() {
+    return true; // demo mode: whoever runs it locally is the admin
+  }
+  async listUsage(since: Date) {
+    return withDb((db) => (db.usage ?? []).filter((u) => new Date(u.created_at) >= since));
   }
 }

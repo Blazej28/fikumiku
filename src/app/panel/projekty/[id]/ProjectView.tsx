@@ -18,6 +18,21 @@ export default function ProjectView({ project, initialPages, kid, autostart }: {
   const [editing, setEditing] = useState<string | null>(null);
   const [sceneDraft, setSceneDraft] = useState("");
   const [notice, setNotice] = useState("");
+  const [mailing, setMailing] = useState(false);
+
+  async function emailPdf() {
+    setMailing(true);
+    setNotice("");
+    try {
+      const res = await fetch(`/api/projects/${project.id}/email`, { method: "POST" });
+      const data: { to?: string; error?: string } = await res.json();
+      setNotice(res.ok ? `Wysłane na ${data.to}. Sprawdź skrzynkę za minutę.` : data.error ?? "Nie udało się wysłać.");
+    } catch {
+      setNotice("Nie udało się wysłać. Spróbuj jeszcze raz.");
+    } finally {
+      setMailing(false);
+    }
+  }
   const started = useRef(false);
   const style = getStyle(project.style_id);
   const f = formatInfo(project.format);
@@ -121,6 +136,7 @@ export default function ProjectView({ project, initialPages, kid, autostart }: {
           </div>
           <div className="flex flex-wrap gap-2">
             <a href={done ? `/api/projects/${project.id}/pdf` : undefined} aria-disabled={!done} className={`btn-primary ${done ? "" : "pointer-events-none opacity-50"}`}>⬇ Pobierz PDF</a>
+            <button onClick={emailPdf} disabled={!done || mailing} className="btn-soft">{mailing ? "Wysyłam…" : "✉ Wyślij na mój e-mail"}</button>
             <button onClick={duplicate} className="btn-soft">Duplikuj</button>
             <button onClick={remove} className="btn-soft text-berry">Usuń</button>
           </div>

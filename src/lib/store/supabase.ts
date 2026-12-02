@@ -1,6 +1,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
-import type { Kid, Page, Project } from "../types";
-import type { NewKid, NewPage, NewProject, Store } from "./types";
+import type { Kid, Page, Project, Usage } from "../types";
+import type { NewKid, NewPage, NewProject, NewUsage, Store } from "./types";
 
 // Production store. Row Level Security in supabase/schema.sql makes sure
 // every query only ever sees the logged-in user's rows.
@@ -104,5 +104,18 @@ export class SupabaseStore implements Store {
   }
   async deleteImages(paths: string[]) {
     if (paths.length) await this.sb.storage.from(BUCKET).remove(paths.map((p) => `${this.userId}/${p}`));
+  }
+
+  async logUsage(u: NewUsage, userEmail: string) {
+    check(await this.sb.from("fk_usage").insert({ ...u, user_id: this.userId, user_email: userEmail }));
+  }
+  async isAdmin() {
+    const { data } = await this.sb.rpc("fk_is_admin");
+    return data === true;
+  }
+  async listUsage(since: Date) {
+    return check(
+      await this.sb.from("fk_usage").select("*").gte("created_at", since.toISOString()).order("created_at", { ascending: false }).limit(10000),
+    ) as Usage[];
   }
 }
