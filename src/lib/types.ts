@@ -32,6 +32,7 @@ export interface ProjectOptions {
   instructions: string; // applies to every page
   nameOnPage?: string; // child's name in bubble letters at the top of every page
   story?: boolean; // a tale: each page.scene holds the story text printed under the picture
+  allowText?: boolean; // education packs: big letters, numbers or words on the page
   book?: BookOptions; // activity books only
 }
 

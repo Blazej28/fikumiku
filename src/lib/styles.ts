@@ -125,6 +125,7 @@ export function buildImagePrompt(opts: {
   age: AgeGroup;
   scene: string;
   instructions?: string;
+  allowText?: boolean;
 }): string {
   const style = getStyle(opts.styleId);
   return [
@@ -132,7 +133,9 @@ export function buildImagePrompt(opts: {
     `Style: ${style.prompt}.`,
     `Audience: ${AGE_PROMPT[opts.age]}.`,
     opts.instructions ? `Extra instructions: ${opts.instructions}.` : "",
-    "Pure black line art on a pure white background, closed outlines, no color, no gray, no shading, no hatching, no text, no letters, no numbers, no signature, no frame. Wholesome and child-friendly.",
+    opts.allowText
+      ? "Pure black line art on a pure white background, closed outlines, no color, no gray, no shading, no hatching. Draw only the letters, numbers or words named above, spelled exactly, as thick hollow outlines that can be colored in; no other text, no signature, no frame. Wholesome and child-friendly."
+      : "Pure black line art on a pure white background, closed outlines, no color, no gray, no shading, no hatching, no text, no letters, no numbers, no signature, no frame. Wholesome and child-friendly.",
   ]
     .filter(Boolean)
     .join(" ");

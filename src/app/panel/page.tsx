@@ -10,6 +10,7 @@ import { STYLES } from "@/lib/styles";
 import InviteForm from "@/components/InviteForm";
 import { getMailbox } from "@/lib/mailbox";
 import { adminReady } from "@/lib/supabase/admin";
+import { PACKS, daysUntil, formatDay, nextDate } from "@/lib/packs";
 
 function greeting() {
   const h = Number(new Intl.DateTimeFormat("pl-PL", { hour: "numeric", hourCycle: "h23", timeZone: "Europe/Warsaw" }).format(new Date()));
@@ -24,6 +25,13 @@ export default async function Dashboard() {
   const store = await getStore(user);
   const [kids, projects, mailbox] = await Promise.all([store.listKids(), store.listProjects({ limit: 4 }), getMailbox(user)]);
   const firstName = user.name.split(/\s+/)[0] || user.name;
+
+  const today = new Date();
+  const upcoming = PACKS.filter((p) => p.kind === "okazja" && p.date)
+    .map((p) => ({ p, d: nextDate(p.date, today)! }))
+    .map((x) => ({ ...x, days: daysUntil(x.d, today) }))
+    .filter((x) => x.days <= 30)
+    .sort((a, b) => a.days - b.days)[0];
 
   const features = [
     { href: "/panel/nowa", icon: "sparkles" as IconName, eyebrow: "Dla mamy", title: "Nowa kolorowanka", text: "Cała książeczka albo jedna strona, gotowa do druku w 300 DPI.", bg: "linear-gradient(135deg, #ffad6b 0%, #ff8a3d 50%, #f56f1f 100%)", shadow: "var(--shadow-glow-orange)" },
@@ -92,6 +100,16 @@ export default async function Dashboard() {
           </Link>
         ))}
       </section>
+
+      {upcoming && (
+        <Link href={`/panel/nowa?pakiet=${upcoming.p.id}`} className="card flex items-center gap-4 border-orange p-5 transition hover:-translate-y-0.5">
+          <span className="text-4xl">{upcoming.p.emoji}</span>
+          <span className="grid">
+            <span className="text-lg font-black">{upcoming.p.name} {upcoming.days === 0 ? "dziś" : upcoming.days === 1 ? "jutro" : `za ${upcoming.days} dni`} ({formatDay(upcoming.d)})</span>
+            <span className="text-sm text-muted">Gotowy pakiet {upcoming.p.pages.length} kolorowanek. Kliknij, zmień po swojemu i drukuj.</span>
+          </span>
+        </Link>
+      )}
 
       {mailbox && (
         <section className="card grid gap-3 p-6 sm:grid-cols-[auto_1fr] sm:items-center sm:gap-5">

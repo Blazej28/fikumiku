@@ -30,12 +30,16 @@ export const POST = withUser(async (req, { store }) => {
   const custom: string[] = Array.isArray(b.scenes)
     ? b.scenes.map((s: unknown) => String(s ?? "").trim().slice(0, 300))
     : [];
+  // English scenes that come with a ready-made pack (skip the translation step).
+  const customEn: string[] = Array.isArray(b.scenes_en)
+    ? b.scenes_en.map((s: unknown) => String(s ?? "").trim().slice(0, 400))
+    : [];
   const missing = custom.filter((s) => !s).length + Math.max(0, count - custom.length);
   const planned = missing ? await planScenes(theme, missing, age, instructions) : [];
   let k = 0;
   const pages = Array.from({ length: count }, (_, i) => {
     const own = custom[i];
-    if (own) return { position: i, scene: own, prompt_en: null };
+    if (own) return { position: i, scene: own, prompt_en: customEn[i] || null };
     const p = planned[k++] ?? { pl: theme, en: theme };
     return { position: i, scene: p.pl, prompt_en: p.en };
   });
@@ -61,6 +65,7 @@ export const POST = withUser(async (req, { store }) => {
         border: Math.max(0, Math.min(5, Number(b.border) || 0)),
         instructions: [heroLine, instructions].filter(Boolean).join(". "),
         nameOnPage: cleanName(String(b.name_on_page ?? "")) || undefined,
+        ...(b.allow_text ? { allowText: true } : {}),
       },
     },
     pages,

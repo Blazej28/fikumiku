@@ -12,6 +12,7 @@ const GROUPS: { title: string; items: Item[] }[] = [
       { href: "/panel", label: "Pulpit", icon: "home" },
       { href: "/panel/nowa", label: "Nowa kolorowanka", icon: "sparkles" },
       { href: "/panel/bajka", label: "Bajka", icon: "book" },
+      { href: "/panel/pakiety", label: "Okazje i pakiety", icon: "star" },
       { href: "/panel/booki", label: "Activity book", icon: "puzzle" },
       { href: "/panel/zdjecia", label: "Z Twoich zdjęć", icon: "camera" },
     ],
@@ -20,6 +21,7 @@ const GROUPS: { title: string; items: Item[] }[] = [
     title: "Biblioteka",
     items: [
       { href: "/panel/projekty", label: "Projekty", icon: "books" },
+      { href: "/panel/galeria", label: "Galeria prac", icon: "image" },
       { href: "/panel/dzieci", label: "Dzieci", icon: "smile" },
       { href: "/panel/style", label: "Style", icon: "palette" },
     ],

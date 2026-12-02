@@ -110,10 +110,10 @@ export class SupabaseStore implements Store {
     check(await this.sb.from("fk_artworks").delete().eq("id", id));
   }
 
-  async putImage(path: string, data: Buffer) {
+  async putImage(path: string, data: Buffer, contentType = "image/png") {
     const { error } = await this.sb.storage
       .from(BUCKET)
-      .upload(`${this.userId}/${path}`, data, { contentType: "image/png", upsert: true });
+      .upload(`${this.userId}/${path}`, data, { contentType, upsert: true });
     if (error) throw new Error(error.message);
   }
   async getImage(path: string) {

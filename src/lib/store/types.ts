@@ -32,7 +32,7 @@ export interface Store {
   touchArtwork(id: string): Promise<void>;
   deleteArtwork(id: string): Promise<void>;
 
-  putImage(path: string, data: Buffer): Promise<void>;
+  putImage(path: string, data: Buffer, contentType?: string): Promise<void>;
   getImage(path: string): Promise<Buffer | null>;
   deleteImages(paths: string[]): Promise<void>;
 
