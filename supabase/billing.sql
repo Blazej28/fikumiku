@@ -6,7 +6,7 @@
 -- 1. Cennik (jeden wiersz, zmienia go superadmin w /panel/admin/platnosci)
 create table if not exists public.fk_billing_settings (
   id int primary key default 1 check (id = 1),
-  enabled boolean not null default false,          -- false = nic nie pobieramy, nic nie blokujemy
+  enabled boolean not null default false,          -- false = nic nie liczymy; true = licznik kredek działa
   margin_percent numeric(5,2) not null default 33 check (margin_percent >= 0 and margin_percent < 95),
   margin_mode text not null default 'margin' check (margin_mode in ('margin', 'markup')),
   usd_pln numeric(8,4) not null default 4.0 check (usd_pln > 0),
@@ -20,6 +20,8 @@ create table if not exists public.fk_billing_settings (
   updated_at timestamptz not null default now()
 );
 insert into public.fk_billing_settings (id) values (1) on conflict do nothing;
+-- Tryb testowy: enabled = liczymy opłaty i licznik kredek; blocking = blokujemy, gdy portfel pusty.
+alter table public.fk_billing_settings add column if not exists blocking boolean not null default false;
 alter table public.fk_billing_settings enable row level security;
 
 -- 2. Portfel mamy
@@ -180,6 +182,23 @@ create or replace function public.fk_admin_adjust(uid uuid, amount numeric, note
 language sql security invoker set search_path = ''
 as $$ select private.fk_admin_adjust(uid, amount, note_) $$;
 grant execute on function public.fk_admin_adjust(uuid, numeric, text) to authenticated;
+
+-- Superadmin: dodaj kredyty mamie po e-mailu (konto musi istnieć, np. po zaproszeniu).
+create or replace function private.fk_admin_grant(email_ text, amount numeric, note_ text) returns numeric
+language plpgsql security definer set search_path = ''
+as $$
+declare uid uuid;
+begin
+  if not private.fk_is_admin() then raise exception 'Brak uprawnień'; end if;
+  select id into uid from auth.users where lower(email) = lower(trim(email_)) limit 1;
+  if uid is null then raise exception 'Nie ma konta z tym e-mailem. Najpierw zaproś tę osobę.'; end if;
+  return private.fk_wallet_add(uid, amount, 'bonus', null, note_);
+end $$;
+grant execute on function private.fk_admin_grant(text, numeric, text) to authenticated;
+create or replace function public.fk_admin_grant(email_ text, amount numeric, note_ text) returns numeric
+language sql security invoker set search_path = ''
+as $$ select private.fk_admin_grant(email_, amount, note_) $$;
+grant execute on function public.fk_admin_grant(text, numeric, text) to authenticated;
 
 create or replace function private.fk_admin_set_free(uid uuid, free_ boolean) returns void
 language plpgsql security definer set search_path = ''

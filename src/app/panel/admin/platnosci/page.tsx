@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getStore, requireUser } from "@/lib/auth";
-import { billingAvailable, getSettings, zl } from "@/lib/billing";
+import { billingAvailable, getSettings, pagePrice, zl } from "@/lib/billing";
 import { stripeReady } from "@/lib/stripe";
 import { supabaseServer } from "@/lib/supabase/server";
 import SettingsForm from "./SettingsForm";
@@ -78,7 +78,7 @@ export default async function AdminBilling() {
       </div>
 
       <SettingsForm initial={settings} avgImageCostUsd={avg} />
-      <Wallets wallets={wallets} />
+      <Wallets wallets={wallets} usdPln={settings.usd_pln} pagePrice={pagePrice(settings)} />
 
       <p className="text-sm text-muted">
         Konto superadmina nie płaci. Opłata pobiera się automatycznie w bazie przy każdym wywołaniu AI (trigger na fk_usage), więc liczą się też

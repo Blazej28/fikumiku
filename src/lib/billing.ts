@@ -10,7 +10,8 @@ import { supabaseAdmin, adminReady } from "./supabase/admin";
 // before expensive work starts.
 
 export interface BillingSettings {
-  enabled: boolean;
+  enabled: boolean; // count charges and show the credits counter
+  blocking: boolean; // stop generating when the wallet is empty (off in the test phase)
   margin_percent: number;
   margin_mode: "margin" | "markup";
   usd_pln: number;
@@ -41,6 +42,7 @@ export interface WalletTx {
 
 export const DEFAULT_SETTINGS: BillingSettings = {
   enabled: false,
+  blocking: false,
   margin_percent: 33,
   margin_mode: "margin",
   usd_pln: 4,
@@ -59,6 +61,7 @@ function normalize(row: Record<string, unknown> | null): BillingSettings {
   if (!row) return DEFAULT_SETTINGS;
   return {
     enabled: Boolean(row.enabled),
+    blocking: Boolean(row.blocking),
     margin_percent: Number(row.margin_percent),
     margin_mode: row.margin_mode === "markup" ? "markup" : "margin",
     usd_pln: Number(row.usd_pln),
@@ -82,6 +85,18 @@ export function priceFor(s: BillingSettings, costUsd: number, kind: "image" | "t
 
 /** What one coloring page costs a mom (PLN, gross). */
 export const pagePrice = (s: BillingSettings) => priceFor(s, s.est_image_cost_usd, "image");
+
+/** Credits ("kredki"): 1 kredka = 1 coloring page at the current price. */
+export const credits = (s: BillingSettings, balancePln: number) => {
+  const p = pagePrice(s);
+  return p > 0 ? Math.max(0, Math.floor(balancePln / p + 1e-9)) : 0;
+};
+
+export function kredki(n: number) {
+  const last = n % 10, lastTwo = n % 100;
+  const word = n === 1 ? "kredka" : last >= 2 && last <= 4 && (lastTwo < 12 || lastTwo > 14) ? "kredki" : "kredek";
+  return `${n} ${word}`;
+}
 
 export const zl = (v: number, digits = 2) =>
   `${v.toLocaleString("pl-PL", { minimumFractionDigits: digits, maximumFractionDigits: digits })} zł`;
@@ -133,7 +148,7 @@ export async function fundsProblem(opts: { pages: number; userId?: string; email
   const sb = opts.userId ? (adminReady() ? supabaseAdmin() : null) : await supabaseServer();
   if (!sb) return null;
   const s = await getSettings(sb);
-  if (!s.enabled) return null;
+  if (!s.enabled || !s.blocking) return null;
   if (opts.isAdmin) return null;
   if (opts.userId && opts.email && (await isAdminEmail(opts.email))) return null;
   const w = opts.userId ? await walletFor(opts.userId) : await myWallet(sb);

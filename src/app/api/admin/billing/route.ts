@@ -25,6 +25,7 @@ export const POST = withUser(async (req, { store }) => {
     const pagePrice = String(s.page_price_pln ?? "").trim();
     const patch = {
       enabled: Boolean(s.enabled),
+      blocking: Boolean(s.blocking),
       margin_percent: clamp(s.margin_percent, 0, 90, 33),
       margin_mode: s.margin_mode === "markup" ? "markup" : "margin",
       usd_pln: clamp(s.usd_pln, 0.5, 20, 4),
@@ -47,6 +48,15 @@ export const POST = withUser(async (req, { store }) => {
     if (!amount || !b.user_id) return fail("Podaj kwotę.");
     const { data, error } = await sb.rpc("fk_admin_adjust", { uid: String(b.user_id), amount, note_: String(b.note ?? "Korekta").slice(0, 120) });
     if (error) return fail(error.message, 500);
+    return json({ balance: Number(data) });
+  }
+
+  if (b.action === "grant") {
+    const email = String(b.email ?? "").trim().toLowerCase();
+    const amount = clamp(b.amount_pln, 0.01, 5000, 0);
+    if (!email.includes("@") || !amount) return fail("Podaj e-mail i kwotę.");
+    const { data, error } = await sb.rpc("fk_admin_grant", { email_: email, amount, note_: String(b.note ?? "Prezent od Fikumiku").slice(0, 120) });
+    if (error) return fail(error.message, 400);
     return json({ balance: Number(data) });
   }
 

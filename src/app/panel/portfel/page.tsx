@@ -1,5 +1,5 @@
 import { requireUser } from "@/lib/auth";
-import { billingAvailable, getSettings, myWallet, pagePrice, zl, type WalletTx } from "@/lib/billing";
+import { billingAvailable, credits, getSettings, kredki, myWallet, pagePrice, zl, type WalletTx } from "@/lib/billing";
 import { stripeReady } from "@/lib/stripe";
 import { supabaseServer } from "@/lib/supabase/server";
 import TopUp from "./TopUp";
@@ -29,7 +29,7 @@ export default async function Wallet({ searchParams }: { searchParams: Promise<{
   const history = (data ?? []) as WalletTx[];
   const price = pagePrice(settings);
   const balance = wallet?.balance_pln ?? 0;
-  const pages = price > 0 ? Math.max(0, Math.floor(balance / price)) : 0;
+  const pages = credits(settings, balance);
 
   return (
     <div className="grid gap-5">
@@ -41,13 +41,16 @@ export default async function Wallet({ searchParams }: { searchParams: Promise<{
 
       <div className="grid gap-4 sm:grid-cols-2">
         <div className="card p-6">
-          <p className="text-sm font-bold text-muted">Na koncie</p>
-          <p className={`mt-1 text-4xl font-black ${balance <= 0 ? "text-berry" : ""}`}>{zl(balance)}</p>
+          <p className="text-sm font-bold text-muted">Twoje kredki</p>
           {wallet?.free ? (
-            <p className="text-sm text-mint font-bold">Twoje konto jest bezpłatne.</p>
+            <p className="mt-1 text-4xl font-black">🖍️ bez limitu</p>
           ) : (
-            <p className="text-sm text-muted">wystarczy na ok. {pages} {pages === 1 ? "kolorowankę" : "kolorowanek"}</p>
+            <>
+              <p className={`mt-1 text-4xl font-black ${pages <= 0 ? "text-berry" : ""}`}>🖍️ {kredki(pages)}</p>
+              <p className="text-sm text-muted">{zl(Math.max(balance, 0))} na koncie · 1 kredka = 1 kolorowanka</p>
+            </>
           )}
+          {!settings.blocking && <p className="mt-2 text-sm font-bold text-grape">Wersja testowa: rysujesz bez limitu, a licznik tylko pokazuje zużycie.</p>}
         </div>
         <div className="card p-6">
           <p className="text-sm font-bold text-muted">Cennik</p>

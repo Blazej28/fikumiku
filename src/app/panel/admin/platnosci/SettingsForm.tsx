@@ -25,7 +25,13 @@ export default function SettingsForm({ initial, avgImageCostUsd }: { initial: Bi
     const auto = (net / (1 - n(s.fee_percent) / 100)) * (1 + n(s.vat_percent) / 100);
     const price = s.page_price_pln ? n(s.page_price_pln) : auto;
     const netAfter = (price / (1 + n(s.vat_percent) / 100)) * (1 - n(s.fee_percent) / 100);
-    return { cost, price, profit: netAfter - cost, marginReal: netAfter > 0 ? ((netAfter - cost) / netAfter) * 100 : 0 };
+    // A gift worth $10 of revenue: how many coloring pages, and what they cost you.
+    const giftPln = 10 * n(s.usd_pln);
+    const giftPages = price > 0 ? Math.floor(giftPln / price) : 0;
+    return {
+      cost, price, profit: netAfter - cost, marginReal: netAfter > 0 ? ((netAfter - cost) / netAfter) * 100 : 0,
+      giftPln, giftPages, giftCostUsd: giftPages * n(s.est_image_cost_usd),
+    };
   }, [s]);
 
   async function save(e: React.FormEvent) {
@@ -51,12 +57,22 @@ export default function SettingsForm({ initial, avgImageCostUsd }: { initial: Bi
     <form onSubmit={save} className="card grid gap-4 p-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h2 className="text-lg font-black">Cennik</h2>
-        <label className="flex items-center gap-2 font-bold">
-          <input type="checkbox" className="h-5 w-5" checked={s.enabled} onChange={(e) => set("enabled", e.target.checked)} />
-          Płatności włączone
-        </label>
+        <div className="flex flex-wrap gap-4">
+          <label className="flex items-center gap-2 font-bold">
+            <input type="checkbox" className="h-5 w-5" checked={s.enabled} onChange={(e) => set("enabled", e.target.checked)} />
+            Licznik kredek i opłaty
+          </label>
+          <label className="flex items-center gap-2 font-bold">
+            <input type="checkbox" className="h-5 w-5" checked={s.blocking} disabled={!s.enabled} onChange={(e) => set("blocking", e.target.checked)} />
+            Blokuj, gdy kredki się skończą
+          </label>
+        </div>
       </div>
-      {!s.enabled && <p className="rounded-2xl bg-sun/30 px-4 py-2 text-sm">Wyłączone: mamy niczego nie płacą i nic nie jest blokowane.</p>}
+      {!s.enabled ? (
+        <p className="rounded-2xl bg-sun/30 px-4 py-2 text-sm">Wyłączone: mamy nie widzą licznika, nic nie jest liczone ani blokowane.</p>
+      ) : !s.blocking ? (
+        <p className="rounded-2xl bg-grape-soft px-4 py-2 text-sm">Wersja testowa: licznik kredek działa i pokazuje zużycie, ale nikt nie jest blokowany (saldo może zejść poniżej zera).</p>
+      ) : null}
 
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         {field("Marża %", "margin_percent")}
@@ -80,6 +96,9 @@ export default function SettingsForm({ initial, avgImageCostUsd }: { initial: Bi
       <div className="rounded-2xl bg-grape-soft px-4 py-3 text-sm">
         Kolorowanka: koszt AI <b>{zl(preview.cost)}</b> → mama płaci <b>{zl(preview.price)}</b> brutto → po VAT i prowizji zostaje Ci{" "}
         <b>{zl(preview.profit)}</b> zysku ({preview.marginReal.toFixed(0)}% ceny netto).
+        <br />
+        Przykład: prezent za <b>$10</b> = <b>{zl(preview.giftPln)}</b> = <b>{preview.giftPages} kredek</b> (kolorowanek). Koszt AI dla Ciebie: ok.{" "}
+        <b>${preview.giftCostUsd.toFixed(2)}</b>.
       </div>
 
       <div className="flex items-center gap-3">

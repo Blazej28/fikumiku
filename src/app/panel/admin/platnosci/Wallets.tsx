@@ -14,9 +14,33 @@ export interface AdminWallet {
 
 const zl = (v: number) => `${v.toLocaleString("pl-PL", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} zł`;
 
-export default function Wallets({ wallets }: { wallets: AdminWallet[] }) {
+export default function Wallets({ wallets, usdPln, pagePrice }: { wallets: AdminWallet[]; usdPln: number; pagePrice: number }) {
   const router = useRouter();
   const [busy, setBusy] = useState("");
+  const [gEmail, setGEmail] = useState("");
+  const [gAmount, setGAmount] = useState("10");
+  const [gCur, setGCur] = useState<"usd" | "pln">("usd");
+  const [gMsg, setGMsg] = useState("");
+  const gPln = (Number(gAmount.replace(",", ".")) || 0) * (gCur === "usd" ? usdPln : 1);
+  const gPages = pagePrice > 0 ? Math.floor(gPln / pagePrice) : 0;
+
+  async function grant(e: React.FormEvent) {
+    e.preventDefault();
+    setBusy("grant");
+    setGMsg("");
+    const res = await fetch("/api/admin/billing", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ action: "grant", email: gEmail, amount_pln: gPln.toFixed(2), note: `Prezent od Fikumiku (${gPages} kredek)` }),
+    });
+    const data: { error?: string } = await res.json();
+    setBusy("");
+    setGMsg(res.ok ? `Dodane: ${zl(gPln)} (${gPages} kredek) dla ${gEmail}.` : data.error ?? "Nie udało się.");
+    if (res.ok) {
+      setGEmail("");
+      router.refresh();
+    }
+  }
 
   async function call(body: object) {
     const res = await fetch("/api/admin/billing", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
@@ -40,6 +64,22 @@ export default function Wallets({ wallets }: { wallets: AdminWallet[] }) {
   }
 
   return (
+    <>
+    <form onSubmit={grant} className="card grid gap-3 p-5">
+      <h2 className="text-lg font-black">Daj kredki w prezencie</h2>
+      <p className="text-sm text-muted">Mama musi mieć konto (jeśli nie ma, najpierw ją zaproś na stronie Koszty AI). Kwota w dolarach liczy się po kursie z cennika.</p>
+      <div className="grid gap-3 sm:grid-cols-[1fr_120px_100px_auto]">
+        <input className="input" type="email" required placeholder="e-mail mamy" value={gEmail} onChange={(e) => setGEmail(e.target.value)} aria-label="E-mail" />
+        <input className="input" inputMode="decimal" value={gAmount} onChange={(e) => setGAmount(e.target.value)} aria-label="Kwota" />
+        <select className="input" value={gCur} onChange={(e) => setGCur(e.target.value as "usd" | "pln")} aria-label="Waluta">
+          <option value="usd">$</option>
+          <option value="pln">zł</option>
+        </select>
+        <button className="btn-primary" disabled={busy === "grant" || gPln <= 0}>Dodaj</button>
+      </div>
+      <p className="text-sm">= <b>{zl(gPln)}</b> = <b>{gPages} kredek</b> (kolorowanek)</p>
+      {gMsg && <p className="text-sm font-bold">{gMsg}</p>}
+    </form>
     <div className="card overflow-hidden">
       <h2 className="px-5 pt-5 text-lg font-black">Portfele mam</h2>
       <p className="px-5 text-sm text-muted">Portfel zakłada się, gdy mama pierwszy raz coś narysuje albo wejdzie w Portfel.</p>
@@ -82,5 +122,6 @@ export default function Wallets({ wallets }: { wallets: AdminWallet[] }) {
         </div>
       )}
     </div>
+    </>
   );
 }
