@@ -4,11 +4,14 @@ import ProjectCard from "@/components/ProjectCard";
 import { getStore, requireUser } from "@/lib/auth";
 import { imageProviderReady } from "@/lib/config";
 import { STYLES } from "@/lib/styles";
+import InviteForm from "@/components/InviteForm";
+import { getMailbox } from "@/lib/mailbox";
+import { adminReady } from "@/lib/supabase/admin";
 
 export default async function Dashboard() {
   const user = await requireUser();
   const store = await getStore(user);
-  const [kids, projects] = await Promise.all([store.listKids(), store.listProjects({ limit: 4 })]);
+  const [kids, projects, mailbox] = await Promise.all([store.listKids(), store.listProjects({ limit: 4 }), getMailbox(user)]);
 
   const tiles = [
     { href: "/panel/nowa", icon: "✨", title: "Nowa kolorowanka", text: "Książeczka z wieloma stronami albo pojedyncza strona", color: "bg-orange text-white" },
@@ -40,12 +43,23 @@ export default async function Dashboard() {
         ))}
       </div>
 
+      {mailbox && (
+        <div className="card grid gap-2 p-5">
+          <h2 className="text-lg font-black">📸 Kolorowanka ze zdjęcia</h2>
+          <p className="text-sm text-muted">Wyślij zdjęcie (dziecka, zwierzaka, wycieczki) na swój osobisty adres. Fiku zamieni je w kolorowankę i odeśle PDF na {user.email}. Oryginalnego zdjęcia nie zapisujemy.</p>
+          <p className="select-all break-all rounded-2xl bg-cream px-4 py-2 text-lg font-black">{mailbox}</p>
+          <Link href="/panel/zdjecia" className="btn-soft justify-self-start">Wgraj zdjęcie albo włącz wysyłkę mailem →</Link>
+        </div>
+      )}
+
       {kids.length === 0 && (
         <div className="card flex flex-wrap items-center justify-between gap-4 border-dashed p-5">
           <p><b>Dodaj profil dziecka</b>, żeby mogło rozmawiać z Fiku i rysować swoje kolorowanki.</p>
           <Link href="/panel/dzieci" className="btn-soft">Dodaj dziecko</Link>
         </div>
       )}
+
+      {adminReady() && <InviteForm title="Zaproś znajomą mamę" text="Konto założy się samo. Dostanie maila z linkiem, kliknie go i ustawi swoje hasło." />}
 
       <section>
         <div className="mb-3 flex items-center justify-between">

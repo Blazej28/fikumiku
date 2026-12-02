@@ -19,14 +19,24 @@ export default function ProjectView({ project, initialPages, kid, autostart }: {
   const [sceneDraft, setSceneDraft] = useState("");
   const [notice, setNotice] = useState("");
   const [mailing, setMailing] = useState(false);
+  const [otherOpen, setOtherOpen] = useState(false);
+  const [otherTo, setOtherTo] = useState("");
 
-  async function emailPdf() {
+  async function emailPdf(to?: string) {
     setMailing(true);
     setNotice("");
     try {
-      const res = await fetch(`/api/projects/${project.id}/email`, { method: "POST" });
+      const res = await fetch(`/api/projects/${project.id}/email`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(to ? { to } : {}),
+      });
       const data: { to?: string; error?: string } = await res.json();
       setNotice(res.ok ? `Wysłane na ${data.to}. Sprawdź skrzynkę za minutę.` : data.error ?? "Nie udało się wysłać.");
+      if (res.ok && to) {
+        setOtherOpen(false);
+        setOtherTo("");
+      }
     } catch {
       setNotice("Nie udało się wysłać. Spróbuj jeszcze raz.");
     } finally {
@@ -136,7 +146,8 @@ export default function ProjectView({ project, initialPages, kid, autostart }: {
           </div>
           <div className="flex flex-wrap gap-2">
             <a href={done ? `/api/projects/${project.id}/pdf` : undefined} aria-disabled={!done} className={`btn-primary ${done ? "" : "pointer-events-none opacity-50"}`}>⬇ Pobierz PDF</a>
-            <button onClick={emailPdf} disabled={!done || mailing} className="btn-soft">{mailing ? "Wysyłam…" : "✉ Wyślij na mój e-mail"}</button>
+            <button onClick={() => emailPdf()} disabled={!done || mailing} className="btn-soft">{mailing ? "Wysyłam…" : "✉ Wyślij na mój e-mail"}</button>
+            <button onClick={() => setOtherOpen((v) => !v)} disabled={!done} className="btn-soft">✉ Wyślij komuś</button>
             <button onClick={duplicate} className="btn-soft">Duplikuj</button>
             <button onClick={remove} className="btn-soft text-berry">Usuń</button>
           </div>
@@ -162,6 +173,18 @@ export default function ProjectView({ project, initialPages, kid, autostart }: {
         )}
         {!running && waiting.length > 0 && (
           <button onClick={() => runQueue(waiting.map((p) => p.id))} className="btn-primary self-start">Narysuj brakujące strony ({waiting.length})</button>
+        )}
+        {otherOpen && (
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              emailPdf(otherTo.trim());
+            }}
+            className="flex flex-wrap items-center gap-2"
+          >
+            <input type="email" required className="input max-w-xs" placeholder="np. babcia@poczta.pl" value={otherTo} onChange={(e) => setOtherTo(e.target.value)} aria-label="Adres e-mail odbiorcy" />
+            <button className="btn-primary" disabled={mailing}>{mailing ? "Wysyłam…" : "Wyślij PDF"}</button>
+          </form>
         )}
         {notice && <p className="text-sm font-bold text-grape">{notice}</p>}
       </div>

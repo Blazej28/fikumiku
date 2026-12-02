@@ -1,7 +1,7 @@
 "use client";
 import { useState } from "react";
 
-export default function InviteForm() {
+export default function InviteForm({ title = "Zaproś mamę", text = "Konto założy się samo. Mama dostanie maila z linkiem, kliknie go i ustawi swoje hasło." }: { title?: string; text?: string }) {
   const [email, setEmail] = useState("");
   const [name, setName] = useState("");
   const [busy, setBusy] = useState(false);
@@ -12,7 +12,7 @@ export default function InviteForm() {
     setBusy(true);
     setMsg(null);
     try {
-      const res = await fetch("/api/admin/invite", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ email, name }) });
+      const res = await fetch("/api/invite", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ email, name }) });
       const data: { error?: string } = await res.json();
       if (res.ok) {
         setMsg({ ok: true, text: `Zaproszenie wysłane na ${email}.` });
@@ -28,8 +28,8 @@ export default function InviteForm() {
 
   return (
     <form onSubmit={submit} className="card grid gap-3 p-5">
-      <h2 className="text-lg font-black">Zaproś mamę</h2>
-      <p className="text-sm text-muted">Konto założy się samo. Mama dostanie maila z linkiem, kliknie go i ustawi swoje hasło.</p>
+      <h2 className="text-lg font-black">{title}</h2>
+      <p className="text-sm text-muted">{text}</p>
       <div className="grid gap-3 sm:grid-cols-[1fr_1fr_auto]">
         <input className="input" type="email" required placeholder="e-mail mamy" value={email} onChange={(e) => setEmail(e.target.value)} aria-label="E-mail" />
         <input className="input" placeholder="imię (opcjonalnie)" value={name} onChange={(e) => setName(e.target.value)} aria-label="Imię" />

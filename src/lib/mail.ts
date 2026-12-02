@@ -11,7 +11,12 @@ export interface Attachment {
   content: Buffer | Uint8Array;
 }
 
-export async function sendMail(to: string, subject: string, html: string, attachments: Attachment[] = []) {
+export interface MailOptions {
+  replyTo?: string;
+  headers?: Record<string, string>;
+}
+
+export async function sendMail(to: string, subject: string, html: string, attachments: Attachment[] = [], opts: MailOptions = {}) {
   if (!mailReady()) throw new Error("Wysyłka maili nie jest jeszcze włączona (brak klucza Resend).");
   const res = await fetch("https://api.resend.com/emails", {
     method: "POST",
@@ -19,7 +24,8 @@ export async function sendMail(to: string, subject: string, html: string, attach
     body: JSON.stringify({
       from: MAIL_FROM,
       to: [to],
-      reply_to: MAIL_REPLY_TO,
+      reply_to: opts.replyTo ?? MAIL_REPLY_TO,
+      ...(opts.headers ? { headers: opts.headers } : {}),
       subject,
       html,
       attachments: attachments.map((a) => ({ filename: a.filename, content: Buffer.from(a.content).toString("base64") })),
@@ -33,14 +39,53 @@ export async function sendMail(to: string, subject: string, html: string, attach
 
 const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]!);
 
-/** Friendly Polish e-mail around the book PDF. */
-export function bookMailHtml(name: string, title: string) {
+function frame(inner: string) {
   return `<div style="font-family:Arial,Helvetica,sans-serif;background:#fff8ee;padding:32px 16px;color:#2b2140">
   <div style="max-width:520px;margin:0 auto;background:#fff;border-radius:20px;padding:32px;border:2px solid #ece4d8">
     <img src="https://fikumiku.studio/icon.png" width="64" height="64" alt="Fiku" style="display:block;margin:0 0 12px">
-    <h1 style="font-size:22px;margin:0 0 12px">Cześć ${esc(name)}! Twoja kolorowanka jest gotowa</h1>
-    <p style="font-size:16px;line-height:1.5;margin:0 0 16px">W załączniku jest książeczka <b>„${esc(title)}”</b> w PDF, gotowa do druku. Miłego kolorowania!</p>
-    <p style="font-size:14px;line-height:1.5;color:#6f6787;margin:0">Chcesz kolorowankę ze zdjęcia? Odpisz na tego maila i dołącz zdjęcie, a Fiku zrobi z niego rysunek do kolorowania.</p>
+    ${inner}
   </div>
 </div>`;
+}
+
+const photoHint = (mailbox?: string | null) =>
+  mailbox
+    ? `<p style="font-size:14px;line-height:1.5;color:#6f6787;margin:0">Chcesz kolorowankę ze zdjęcia? Odpisz na tego maila albo wyślij zdjęcie na <b>${esc(mailbox)}</b>, a Fiku zrobi z niego rysunek do kolorowania.</p>`
+    : "";
+
+/** Reply to a photo e-mail: the coloring page(s) are attached as PDF. */
+export function photoMailHtml(name: string, opts: { done: number; failed: string[]; link: string; mailbox?: string | null }) {
+  const ok = opts.done
+    ? `<p style="font-size:16px;line-height:1.5;margin:0 0 16px">${opts.done === 1 ? "Twoje zdjęcie zamieniło się w kolorowankę" : `${opts.done} zdjęcia zamieniły się w kolorowanki`}. PDF do druku jest w załączniku, a wszystkie strony znajdziesz też w <a href="${esc(opts.link)}" style="color:#7c4dff;font-weight:bold">swoim panelu</a>.</p>`
+    : "";
+  const bad = opts.failed.length
+    ? `<p style="font-size:15px;line-height:1.5;margin:0 0 16px">Nie udało się z: ${opts.failed.map(esc).join(", ")}. Najlepiej działa zdjęcie JPG lub PNG, wyraźne i niezbyt ciemne.</p>`
+    : "";
+  return frame(`<h1 style="font-size:22px;margin:0 0 12px">Cześć ${esc(name)}!${opts.done ? " Gotowe 🖍️" : ""}</h1>${ok}${bad}${photoHint(opts.mailbox)}`);
+}
+
+/** Reply when an e-mail had no usable photo (or the daily limit was reached). */
+export function noticeMailHtml(name: string, text: string, mailbox?: string | null) {
+  return frame(`<h1 style="font-size:22px;margin:0 0 12px">Cześć ${esc(name)}!</h1><p style="font-size:16px;line-height:1.5;margin:0 0 16px">${esc(text)}</p>${photoHint(mailbox)}`);
+}
+
+/** Friendly Polish e-mail around the book PDF. */
+export function bookMailHtml(name: string, title: string, mailbox?: string | null) {
+  return frame(`<h1 style="font-size:22px;margin:0 0 12px">Cześć ${esc(name)}! Twoja kolorowanka jest gotowa</h1>
+    <p style="font-size:16px;line-height:1.5;margin:0 0 16px">W załączniku jest książeczka <b>„${esc(title)}”</b> w PDF, gotowa do druku. Miłego kolorowania!</p>${photoHint(mailbox)}`);
+}
+
+/** PDF sent by a parent to someone else (grandma, a friend). */
+export function giftMailHtml(sender: string, title: string) {
+  return frame(`<h1 style="font-size:22px;margin:0 0 12px">${esc(sender)} przesyła Ci kolorowankę</h1>
+    <p style="font-size:16px;line-height:1.5;margin:0 0 16px">W załączniku jest <b>„${esc(title)}”</b> w PDF, gotowa do druku. Miłego kolorowania!</p>
+    <p style="font-size:14px;line-height:1.5;color:#6f6787;margin:0">Kolorowanka powstała w <a href="https://fikumiku.studio" style="color:#7c4dff">Fikumiku</a>, gdzie dzieci rysują razem z ołówkiem Fiku.</p>`);
+}
+
+/** "Turn on" e-mail: the parent replies to it with photos (Reply-To is her personal address). */
+export function photoWelcomeHtml(name: string, mailbox: string) {
+  return frame(`<h1 style="font-size:22px;margin:0 0 12px">Cześć ${esc(name)}! Kolorowanki z Twoich zdjęć są włączone 📸</h1>
+    <p style="font-size:16px;line-height:1.5;margin:0 0 12px">Odpisz na tego maila i dołącz zdjęcie: z wakacji, ulubionego zwierzaka, rodzinnej wycieczki. Fiku zamieni je w kolorowankę i odeśle PDF do druku, zwykle w ciągu minuty lub dwóch.</p>
+    <p style="font-size:16px;line-height:1.5;margin:0 0 12px">Zdjęcia możesz też zawsze wysyłać na swój osobisty adres:<br><b style="font-size:18px">${esc(mailbox)}</b><br>Warto dodać go do kontaktów.</p>
+    <p style="font-size:14px;line-height:1.5;color:#6f6787;margin:0">Do 3 zdjęć w jednym mailu. Oryginalnych zdjęć nie zapisujemy, zostaje tylko gotowa kolorowanka w Twoim panelu.</p>`);
 }

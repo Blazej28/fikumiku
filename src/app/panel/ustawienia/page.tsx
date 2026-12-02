@@ -1,5 +1,5 @@
 import { config, hasClaude, imageProviderReady, supabaseEnabled } from "@/lib/config";
-import { requireUser } from "@/lib/auth";
+import { getStore, requireUser } from "@/lib/auth";
 
 function Row({ ok, title, text }: { ok: boolean; title: string; text: string }) {
   return (
@@ -15,7 +15,8 @@ function Row({ ok, title, text }: { ok: boolean; title: string; text: string }) 
 
 export default async function Settings() {
   const user = await requireUser();
-  const provider = { demo: "rysunki próbne (bez AI)", openai: `OpenAI ${config.openaiImageModel}`, replicate: `Replicate ${config.replicateModel}` }[config.imageProvider];
+  const isAdmin = await (await getStore(user)).isAdmin();
+  const provider = { demo: "rysunki próbne (bez AI)", openai: `OpenAI ${config.openaiImageModel}`, replicate: `Replicate ${config.replicateModel}`, recraft: `Recraft ${config.recraftModel}` }[config.imageProvider];
   return (
     <div className="grid max-w-3xl gap-5">
       <h1 className="text-3xl font-black">Ustawienia</h1>
@@ -27,8 +28,8 @@ export default async function Settings() {
       <div className="card p-6">
         <h2 className="text-lg font-black">Usługi</h2>
         <Row ok={supabaseEnabled()} title="Konta i baza danych" text={supabaseEnabled() ? "Supabase: konta, projekty i obrazki są zapisane w chmurze." : "Tryb próbny: dane są zapisywane lokalnie na serwerze. Do publikacji potrzebny jest Supabase."} />
-        <Row ok={config.imageProvider !== "demo" && imageProviderReady()} title="Rysowanie kolorowanek" text={`Model: ${provider}${imageProviderReady() ? "" : " – brakuje klucza API"}.`} />
-        <Row ok={hasClaude()} title="Rozmowa z Fiku" text={hasClaude() ? `Claude (${config.claudeModel}) prowadzi rozmowę i planuje strony książeczek.` : "Bez klucza Claude Fiku rysuje dokładnie to, co dziecko powie, a strony książeczki są prostymi wariantami tematu."} />
+        <Row ok={config.imageProvider !== "demo" && imageProviderReady()} title="Rysowanie kolorowanek" text={isAdmin ? `Model: ${provider}${imageProviderReady() ? "" : " – brakuje klucza API"}.` : imageProviderReady() ? "Fiku rysuje kolorowanki." : "Rysowanie jest chwilowo niedostępne."} />
+        <Row ok={hasClaude()} title="Rozmowa z Fiku" text={hasClaude() ? (isAdmin ? `Claude (${config.claudeModel}) prowadzi rozmowę i planuje strony książeczek.` : "Fiku rozmawia z dzieckiem i planuje strony książeczek.") : "Bez klucza Claude Fiku rysuje dokładnie to, co dziecko powie, a strony książeczki są prostymi wariantami tematu."} />
         <Row ok title="Głos" text="Rozpoznawanie mowy i czytanie odpowiedzi działa w przeglądarce (najlepiej Chrome, Edge lub Safari), bez dodatkowych kosztów." />
       </div>
     </div>

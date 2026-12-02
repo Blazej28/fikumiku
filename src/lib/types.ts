@@ -36,7 +36,7 @@ export interface Project {
   age_group: AgeGroup;
   format: PageFormat;
   options: ProjectOptions;
-  source: "panel" | "kid";
+  source: "panel" | "kid" | "mail";
   created_at: string;
 }
 
