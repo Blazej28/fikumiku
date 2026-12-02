@@ -9,7 +9,7 @@ import { AGE_GROUPS, type AgeGroup, type Kid } from "./types";
 import type { Store } from "./store/types";
 
 // Turns parents' photos (from e-mail or the panel upload) into a coloring book.
-// The original photos are only held in memory and never stored.
+// Photos the mom sends herself are only held in memory; family photos wait in the inbox (photoInbox.ts).
 
 export const MAX_PHOTOS = 3;
 export const MAX_PHOTO_BYTES = 20 * 1024 * 1024;
@@ -49,7 +49,12 @@ export async function makePhotoBook(sb: SupabaseClient, store: Store, userId: st
       options: { titlePage: false, blankBacks: false, border: 0, instructions: "" },
       source: "mail",
     },
-    photos.map((p, i) => ({ position: i, scene: `Ze zdjęcia: ${p.name}`, prompt_en: "photo" })),
+    photos.map((p, i) => ({
+      position: i,
+      // The parent's own name for it ("Dom pod lasem") beats the file name.
+      scene: title.trim() ? (photos.length > 1 ? `${title.trim()} (${i + 1})` : title.trim()).slice(0, 200) : `Ze zdjęcia: ${p.name}`,
+      prompt_en: "photo",
+    })),
   );
 
   const failed: string[] = [];

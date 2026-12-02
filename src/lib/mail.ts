@@ -53,6 +53,14 @@ const photoHint = (mailbox?: string | null) =>
     ? `<p style="font-size:14px;line-height:1.5;color:#6f6787;margin:0">Chcesz kolorowankę ze zdjęcia? Odpisz na tego maila albo wyślij zdjęcie na <b>${esc(mailbox)}</b>, a Fiku zrobi z niego rysunek do kolorowania.</p>`
     : "";
 
+/** Tells the mom that family sent photos; she chooses in the panel which ones to draw. */
+export function familyPhotosHtml(name: string, sender: string, count: number, link: string) {
+  return frame(`<h1 style="font-size:22px;margin:0 0 12px">Cześć ${esc(name)}!</h1>
+    <p style="font-size:16px;line-height:1.5;margin:0 0 16px"><b>${esc(sender)}</b> ${count === 1 ? "przesłał(a) Ci zdjęcie" : `przesłał(a) Ci ${count} zdjęcia`} na Twój adres do kolorowanek. Nic jeszcze nie rysowaliśmy: wybierz w panelu, z których zdjęć Fiku ma zrobić kolorowanki.</p>
+    <p style="margin:0 0 16px"><a href="${esc(link)}" style="display:inline-block;background:#ff8a3d;color:#fff;font-weight:bold;text-decoration:none;padding:12px 20px;border-radius:999px">Zobacz zdjęcia</a></p>
+    <p style="font-size:13px;line-height:1.5;color:#6f6787;margin:0">Zdjęcia czekają 30 dni, potem same się usuwają.</p>`);
+}
+
 /** Reply to a photo e-mail: the coloring page(s) are attached as PDF. */
 export function photoMailHtml(name: string, opts: { done: number; failed: string[]; link: string; mailbox?: string | null }) {
   const ok = opts.done

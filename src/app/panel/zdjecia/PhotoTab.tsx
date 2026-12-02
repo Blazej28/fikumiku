@@ -69,7 +69,7 @@ export default function PhotoTab({ mailbox, email }: { mailbox: string | null; e
           <div>
             <p className="text-sm font-bold">Twój osobisty adres do zdjęć:</p>
             <p className="select-all break-all rounded-2xl bg-cream px-4 py-2 text-lg font-black">{mailbox}</p>
-            <p className="mt-2 text-sm text-muted">Możesz podać ten adres cioci, babci czy znajomym. Każdy może wysłać na niego zdjęcie, a gotowa kolorowanka trafi zawsze do Ciebie (na Twój e-mail i do zakładki „Ze zdjęć” w Projektach).</p>
+            <p className="mt-2 text-sm text-muted">Możesz podać ten adres cioci, babci czy znajomym. Zdjęcia od nich trafią niżej do „Zdjęć od rodziny”, a Ty wybierzesz, z których zrobić kolorowanki. Zdjęcia wysłane z Twojego adresu ({email}) Fiku rysuje od razu.</p>
           </div>
         )}
         <button onClick={start} disabled={sending || !mailbox} className="btn-primary justify-self-start">{sending ? "Wysyłam…" : "Włącz – wyślij mi maila"}</button>
@@ -81,7 +81,7 @@ export default function PhotoTab({ mailbox, email }: { mailbox: string | null; e
         <h2 className="text-xl font-black">⬆️ Albo wgraj zdjęcie tutaj</h2>
         <p className="text-muted">Do 3 zdjęć naraz. Rysowanie trwa około minuty.</p>
         <input type="file" accept="image/*" multiple className="input" onChange={(e) => setFiles([...(e.target.files ?? [])].slice(0, 3))} aria-label="Zdjęcia" />
-        <input className="input" placeholder="Tytuł (opcjonalnie), np. Wakacje nad morzem" value={title} onChange={(e) => setTitle(e.target.value)} aria-label="Tytuł" />
+        <input className="input" placeholder="Nazwa kolorowanki (opcjonalnie), np. Dom pod lasem" value={title} onChange={(e) => setTitle(e.target.value)} aria-label="Tytuł" />
         <button className="btn-primary justify-self-start" disabled={busy || !files.length}>{busy ? "Fiku rysuje… (ok. minuty)" : "Zrób kolorowankę ✨"}</button>
         {error && <p className="text-sm font-bold text-berry">{error}</p>}
       </form>
