@@ -15,6 +15,9 @@ export default function ProjectView({ project, initialPages, kid, autostart }: {
   const [options, setOptions] = useState(project.options);
   const [running, setRunning] = useState(false);
   const [addCount, setAddCount] = useState(1);
+  const [addScene, setAddScene] = useState("");
+  const [addError, setAddError] = useState("");
+  const needsScene = project.source === "mail";
   const [editing, setEditing] = useState<string | null>(null);
   const [sceneDraft, setSceneDraft] = useState("");
   const [notice, setNotice] = useState("");
@@ -101,13 +104,21 @@ export default function ProjectView({ project, initialPages, kid, autostart }: {
   }
 
   async function addPages() {
+    setAddError("");
+    if (needsScene && !addScene.trim()) return setAddError("Napisz najpierw, co ma być na nowej stronie.");
     setNotice("Fiku wymyśla nowe strony…");
-    const res = await fetch(`/api/projects/${project.id}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "add_pages", count: addCount }) });
-    const created = await res.json();
-    setNotice(res.ok ? "" : created.error ?? "Nie udało się dodać stron.");
-    if (!res.ok) return;
-    setPages((p) => [...p, ...(created as Page[])]);
-    runQueue((created as Page[]).map((p) => p.id));
+    const res = await fetch(`/api/projects/${project.id}`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ action: "add_pages", count: addCount, scene: addScene.trim() }),
+    });
+    const data = await res.json().catch(() => ({}));
+    setNotice("");
+    if (!res.ok) return setAddError(data.error ?? "Nie udało się dodać stron.");
+    const created: Page[] = data;
+    setAddScene("");
+    setPages((p) => [...p, ...created]);
+    runQueue(created.map((p) => p.id));
   }
 
   async function duplicate() {
@@ -123,12 +134,12 @@ export default function ProjectView({ project, initialPages, kid, autostart }: {
     router.refresh();
   }
 
-  async function saveScene(page: Page) {
+  async function saveScene(page: Page, redraw: boolean) {
     const res = await fetch(`/api/pages/${page.id}`, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ scene: sceneDraft }) });
     if (!res.ok) return;
     patchPage(page.id, { scene: sceneDraft, prompt_en: null });
     setEditing(null);
-    runQueue([page.id]);
+    if (redraw) runQueue([page.id]);
   }
 
   async function deletePage(page: Page) {
@@ -222,8 +233,9 @@ export default function ProjectView({ project, initialPages, kid, autostart }: {
               {editing === p.id ? (
                 <>
                   <textarea className="input min-h-20 text-sm" value={sceneDraft} onChange={(e) => setSceneDraft(e.target.value)} />
-                  <div className="flex gap-2">
-                    <button onClick={() => saveScene(p)} className="btn-primary px-3 py-1.5 text-sm">Narysuj</button>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <button onClick={() => saveScene(p, false)} className="btn-primary px-3 py-1.5 text-sm">Zapisz</button>
+                    <button onClick={() => saveScene(p, true)} className="btn-soft px-3 py-1.5 text-sm">Zapisz i narysuj od nowa</button>
                     <button onClick={() => setEditing(null)} className="text-sm underline">Anuluj</button>
                   </div>
                 </>
@@ -246,7 +258,14 @@ export default function ProjectView({ project, initialPages, kid, autostart }: {
           <select className="input" value={addCount} onChange={(e) => setAddCount(Number(e.target.value))}>
             {[1, 2, 3, 5, 10].map((n) => <option key={n} value={n}>{n}</option>)}
           </select>
-          <button onClick={addPages} disabled={running} className="btn-soft">+ Dodaj</button>
+          <textarea
+            className="input min-h-20 text-sm"
+            value={addScene}
+            onChange={(e) => setAddScene(e.target.value)}
+            placeholder={needsScene ? "Co ma być na stronie? np. kotek na kocyku" : "Co ma być na stronie? (puste = Fiku wymyśli coś do tematu)"}
+          />
+          {addError && <p className="text-sm font-bold text-red-600">{addError}</p>}
+          <button onClick={addPages} disabled={running || (needsScene && !addScene.trim())} className="btn-soft">+ Dodaj</button>
         </div>
       </div>
     </div>
