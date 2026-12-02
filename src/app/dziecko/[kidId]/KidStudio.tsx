@@ -5,7 +5,7 @@ import Fiku, { type FikuMood } from "@/components/Fiku";
 import type { Kid, Page } from "@/lib/types";
 
 type Msg = { role: "user" | "assistant"; text: string };
-type Drawing = { pageId: string; image: string; title: string };
+type Drawing = { pageId: string; image: string; title: string; named?: boolean };
 type Art = { id: string; image: string; title: string };
 
 // Minimal typing for the browser speech API (not in TS's DOM lib everywhere).
@@ -81,7 +81,7 @@ export default function KidStudio({ kid, gallery: initialGallery, artworks }: { 
       const res = await fetch(`/api/pages/${pageId}/generate`, { method: "POST" });
       const page: Page & { error?: string } = await res.json();
       if (!res.ok || page.status !== "done" || !page.image_path) throw new Error(page.error ?? "");
-      const d = { pageId, image: page.image_path, title };
+      const d = { pageId, image: page.image_path, title, named: current?.pageId === pageId ? current.named : false };
       setCurrent(d);
       setGallery((g) => [d, ...g.filter((x) => x.pageId !== pageId)]);
       setMood("happy");
@@ -91,7 +91,23 @@ export default function KidStudio({ kid, gallery: initialGallery, artworks }: { 
     } catch {
       say("Ojej, kredka mi się złamała. Spróbujmy jeszcze raz!");
     }
-  }, [say]);
+  }, [say, current]);
+
+  const addName = useCallback(async () => {
+    if (!current) return;
+    setMood("drawing");
+    try {
+      const res = await fetch(`/api/pages/${current.pageId}/name`, { method: "POST" });
+      const page: Page & { error?: string } = await res.json();
+      if (!res.ok || !page.image_path) throw new Error(page.error ?? "");
+      const d = { ...current, image: page.image_path, named: true };
+      setCurrent(d);
+      setGallery((g) => g.map((x) => (x.pageId === d.pageId ? d : x)));
+      say(`Napisałem: ${kid.name}! Możesz pokolorować każdą literkę.`, "happy");
+    } catch {
+      say("Ojej, nie udało mi się napisać imienia. Spróbujmy jeszcze raz!");
+    }
+  }, [current, kid.name, say]);
 
   const send = useCallback(async (utterance: string) => {
     const t = utterance.trim();
@@ -173,6 +189,7 @@ export default function KidStudio({ kid, gallery: initialGallery, artworks }: { 
               <Link href={`/dziecko/${kid.id}/koloruj?strona=${current.pageId}`} className="btn-primary text-lg">🖍️ Koloruj tutaj</Link>
               <button onClick={() => printImage(`/api/files/${current.image}`)} className="btn-soft text-lg">🖨️ Drukuj</button>
               <a href={`/api/files/${current.image}?download=1`} className="btn-soft text-lg">⬇ Zapisz</a>
+              {!current.named && <button onClick={addName} className="btn-soft text-lg">✨ Moje imię</button>}
               <button onClick={() => drawPage(current.pageId, current.title)} className="btn-soft text-lg">↻ Inna wersja</button>
             </div>
           </div>

@@ -3,6 +3,7 @@ import { randomUUID } from "crypto";
 import { buildImagePrompt } from "./styles";
 import { generateImage } from "./images/providers";
 import { toPrintableLineArt } from "./images/process";
+import { addNameBanner } from "./images/nameBanner";
 import { isLandscape } from "./formats";
 import { sceneToEnglish } from "./ai";
 import { setUsageMeta } from "./usage";
@@ -26,7 +27,8 @@ export async function generatePage(store: Store, page: Page): Promise<Page> {
       instructions: project.options.instructions,
     });
     const raw = await generateImage({ prompt, portrait: project.format !== "square", landscape: isLandscape(project.format), seed: page.id + Date.now() });
-    const png = await toPrintableLineArt(raw, project.format);
+    let png = await toPrintableLineArt(raw, project.format);
+    if (project.options.nameOnPage) png = await addNameBanner(png, project.options.nameOnPage, project.format);
     const imagePath = `${project.id}/${page.id}-${randomUUID().slice(0, 8)}.png`;
     await store.putImage(imagePath, png);
     if (page.image_path) await store.deleteImages([page.image_path]).catch(() => undefined);

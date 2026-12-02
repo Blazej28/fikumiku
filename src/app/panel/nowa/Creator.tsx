@@ -21,6 +21,8 @@ export default function Creator({ kids, initialStyle, initialKid }: { kids: Kid[
   const [blankBacks, setBlankBacks] = useState(false);
   const [border, setBorder] = useState(0);
   const [instructions, setInstructions] = useState("");
+  const [nameOn, setNameOn] = useState(false);
+  const [nameText, setNameText] = useState(startKid?.name ?? "");
   const [ownScenes, setOwnScenes] = useState(false);
   const [scenes, setScenes] = useState<string[]>([]);
   const [busy, setBusy] = useState(false);
@@ -35,6 +37,7 @@ export default function Creator({ kids, initialStyle, initialKid }: { kids: Kid[
     setKidId(id);
     const kid = kids.find((k) => k.id === id);
     if (kid) {
+      setNameText(kid.name);
       setAge(kid.age_group);
       setStyleId(defaultStyleFor(kid.age_group).id);
     }
@@ -50,6 +53,7 @@ export default function Creator({ kids, initialStyle, initialKid }: { kids: Kid[
       body: JSON.stringify({
         title, theme, age_group: age, style_id: styleId, format, page_count: count,
         title_page: titlePage, blank_backs: blankBacks, border, instructions,
+        name_on_page: nameOn ? nameText : "",
         kid_id: kidId || null, scenes: ownScenes ? scenes.slice(0, count) : [],
       }),
     });
@@ -142,6 +146,13 @@ export default function Creator({ kids, initialStyle, initialKid }: { kids: Kid[
           <label className="rounded-2xl bg-cream p-3 font-bold">Ramka: {border ? `grubość ${border}` : "brak"}
             <input type="range" min={0} max={5} value={border} onChange={(e) => setBorder(Number(e.target.value))} className="w-full accent-grape" />
           </label>
+        </div>
+        <div className="flex flex-wrap items-center gap-3 rounded-2xl bg-cream p-3">
+          <label className="flex items-center gap-3 font-bold"><input type="checkbox" className="h-5 w-5 accent-grape" checked={nameOn} onChange={(e) => setNameOn(e.target.checked)} /> ✨ Imię dziecka na każdej stronie</label>
+          {nameOn && (
+            <input aria-label="Imię na stronie" className="input max-w-56" maxLength={24} value={nameText} onChange={(e) => setNameText(e.target.value)} placeholder="np. Zosia" />
+          )}
+          <p className="w-full text-sm text-muted">Duże, grube litery u góry strony, do pokolorowania. Nic nie kosztuje.</p>
         </div>
       </section>
 

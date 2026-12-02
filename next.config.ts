@@ -1,9 +1,9 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
-  // The PDF route embeds a font that supports Polish letters.
+  // Fonts with Polish letters: embedded in PDFs and used for the child's name on pages.
   outputFileTracingIncludes: {
-    "/api/projects/[id]/pdf": ["./assets/fonts/**"],
+    "/api/**": ["./assets/fonts/**"],
   },
   serverExternalPackages: ["sharp"],
 };

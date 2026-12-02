@@ -24,6 +24,7 @@ export interface ProjectOptions {
   blankBacks: boolean; // every other page blank
   border: number; // 0 = none, 1–5 thickness
   instructions: string; // applies to every page
+  nameOnPage?: string; // child's name in bubble letters at the top of every page
 }
 
 export interface Project {

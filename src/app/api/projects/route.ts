@@ -1,3 +1,4 @@
+import { cleanName } from "@/lib/images/nameBanner";
 import { withUser, json, fail } from "@/lib/api";
 import { planScenes } from "@/lib/ai";
 import { getStyle, STYLES } from "@/lib/styles";
@@ -53,6 +54,7 @@ export const POST = withUser(async (req, { store }) => {
         blankBacks: Boolean(b.blank_backs),
         border: Math.max(0, Math.min(5, Number(b.border) || 0)),
         instructions,
+        nameOnPage: cleanName(String(b.name_on_page ?? "")) || undefined,
       },
     },
     pages,
