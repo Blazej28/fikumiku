@@ -7,7 +7,7 @@ export default function Terms() {
   return (
     <LegalPage title="Regulamin serwisu Fikumiku" updated="2 grudnia 2026">
       <h2>1. Kto prowadzi serwis</h2>
-      <p>Serwis Fikumiku pod adresem fikumiku.studio prowadzi {COMPANY} („my”). Kontakt: <a className="font-bold text-grape" href={`mailto:${CONTACT}`}>{CONTACT}</a>.</p>
+      <p>Serwis Fikumiku pod adresem fikumiku.studio prowadzi {COMPANY} („my”). Kontakt mailowy: <a className="font-bold text-grape" href={`mailto:${CONTACT}`}>{CONTACT}</a></p>
 
       <h2>2. Czym jest Fikumiku</h2>
       <p>Fikumiku to aplikacja dla rodziców, w której sztuczna inteligencja rysuje kolorowanki: z opisu, z pomysłu dziecka w trybie dziecka, ze zdjęcia lub jako bajki i activity booki do druku. Gotowe strony można pobrać jako PDF lub otrzymać mailem.</p>
@@ -16,7 +16,7 @@ export default function Terms() {
       <ol>
         <li>Konto zakłada osoba pełnoletnia (rodzic lub opiekun). Dzieci korzystają z serwisu wyłącznie w trybie dziecka, uruchomionym i nadzorowanym przez rodzica.</li>
         <li>Rodzic odpowiada za dane, które wpisuje, oraz za zdjęcia, które przesyła. Może przesyłać tylko zdjęcia, do których ma prawo.</li>
-        <li>Konto można w każdej chwili usunąć, pisząc na {CONTACT}.</li>
+        <li>Konto można w każdej chwili usunąć: wystarczy napisać na {CONTACT}</li>
       </ol>
 
       <h2>4. Kredki i płatności</h2>
@@ -38,7 +38,7 @@ export default function Terms() {
       <p>Kolorowanki, które narysujesz w Fikumiku, możesz drukować i używać na własny, niekomercyjny użytek: w domu, w przedszkolu, w szkole, jako prezent. Na sprzedaż wydruków lub plików potrzebna jest nasza zgoda.</p>
 
       <h2>7. Reklamacje</h2>
-      <p>Reklamacje przyjmujemy pod adresem {CONTACT}. Odpowiadamy w ciągu 14 dni. Możesz też skorzystać z pozasądowych sposobów rozwiązywania sporów, np. z pomocy miejskiego rzecznika konsumentów.</p>
+      <p>Reklamacje przyjmujemy mailowo na {CONTACT} i odpowiadamy w ciągu 14 dni. Możesz też skorzystać z pozasądowych sposobów rozwiązywania sporów, np. z pomocy miejskiego rzecznika konsumentów.</p>
 
       <h2>8. Dane osobowe</h2>
       <p>Zasady przetwarzania danych opisuje <Link className="font-bold text-grape" href="/polityka-prywatnosci">Polityka prywatności</Link>.</p>
