@@ -155,9 +155,10 @@ export async function fundsProblem(opts: { pages: number; userId?: string; email
   if (!w || w.free) return null;
   const need = opts.pages * pagePrice(s);
   if (w.balance_pln <= 0 || w.balance_pln + 0.0001 < need) {
+    const have = credits(s, w.balance_pln);
     return opts.pages > 1
-      ? `Na ${opts.pages} kolorowanek potrzeba ok. ${zl(need)}, a w portfelu jest ${zl(Math.max(w.balance_pln, 0))}. Doładuj portfel w zakładce Portfel.`
-      : `W portfelu skończyły się środki (${zl(Math.max(w.balance_pln, 0))}). Doładuj portfel w zakładce Portfel.`;
+      ? `Na ${opts.pages} kolorowanek potrzeba ${kredki(opts.pages)}, a w piórniku ${have === 1 ? "jest" : "są"} ${kredki(have)}. Doładuj piórnik.`
+      : `W piórniku skończyły się kredki. Doładuj piórnik, a Fiku od razu narysuje.`;
   }
   return null;
 }

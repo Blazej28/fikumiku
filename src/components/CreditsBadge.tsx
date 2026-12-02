@@ -13,8 +13,8 @@ export default async function CreditsBadge({ isAdmin }: { isAdmin: boolean }) {
   const low = !unlimited && left < 5;
 
   return (
-    <Link href="/panel/portfel" className={`card block px-4 py-3 transition hover:-translate-y-0.5 ${low ? "border-berry" : ""}`}>
-      <p className="text-xs font-bold text-muted">Twoje kredki</p>
+    <Link href="/panel/piornik" className={`card block px-4 py-3 transition hover:-translate-y-0.5 ${low ? "border-berry" : ""}`}>
+      <p className="text-xs font-bold text-muted">Twój piórnik</p>
       {unlimited ? (
         <p className="text-xl font-black">🖍️ bez limitu</p>
       ) : (

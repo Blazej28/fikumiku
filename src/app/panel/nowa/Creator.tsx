@@ -165,7 +165,7 @@ export default function Creator({ kids, initialStyle, initialKid, pricePerPage =
 
       {error && (
         <p className="rounded-2xl bg-berry/10 px-4 py-3 font-bold text-berry">
-          {error} {/portfel/i.test(error) && <a className="underline" href="/panel/portfel">Doładuj teraz</a>}
+          {error} {/piórnik/i.test(error) && <a className="underline" href="/panel/piornik">Doładuj kredki</a>}
         </p>
       )}
       <div className="sticky bottom-4 flex items-center justify-between gap-4 rounded-full bg-ink px-4 py-3 text-white shadow-xl sm:px-6">

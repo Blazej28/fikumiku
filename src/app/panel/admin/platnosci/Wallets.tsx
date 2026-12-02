@@ -49,7 +49,7 @@ export default function Wallets({ wallets, usdPln, pagePrice }: { wallets: Admin
   }
 
   async function adjust(w: AdminWallet) {
-    const v = prompt(`Ile zł dodać do portfela ${w.email}? (ujemna kwota odejmuje)`, "5");
+    const v = prompt(`Ile zł dodać do piórnika ${w.email}? (ujemna kwota odejmuje)`, "5");
     if (!v) return;
     const note = prompt("Opis dla mamy", "Prezent od Fikumiku") ?? "Korekta";
     setBusy(w.user_id);
@@ -81,8 +81,8 @@ export default function Wallets({ wallets, usdPln, pagePrice }: { wallets: Admin
       {gMsg && <p className="text-sm font-bold">{gMsg}</p>}
     </form>
     <div className="card overflow-hidden">
-      <h2 className="px-5 pt-5 text-lg font-black">Portfele mam</h2>
-      <p className="px-5 text-sm text-muted">Portfel zakłada się, gdy mama pierwszy raz coś narysuje albo wejdzie w Portfel.</p>
+      <h2 className="px-5 pt-5 text-lg font-black">Piórniki mam</h2>
+      <p className="px-5 text-sm text-muted">Piórnik zakłada się, gdy mama pierwszy raz coś narysuje albo wejdzie w Piórnik.</p>
       {wallets.length === 0 ? (
         <p className="p-5 text-muted">Jeszcze nic.</p>
       ) : (
@@ -104,7 +104,9 @@ export default function Wallets({ wallets, usdPln, pagePrice }: { wallets: Admin
                   <td className="px-5 py-2 font-bold">
                     {w.email} {w.free && <span className="rounded-full bg-mint-soft px-2 text-xs">bez opłat</span>}
                   </td>
-                  <td className={`whitespace-nowrap px-3 py-2 text-right font-bold ${w.balance_pln <= 0 ? "text-berry" : ""}`}>{zl(w.balance_pln)}</td>
+                  <td className={`whitespace-nowrap px-3 py-2 text-right font-bold ${w.balance_pln <= 0 ? "text-berry" : ""}`}>
+                    {zl(w.balance_pln)} <span className="font-normal text-muted">· {pagePrice > 0 ? Math.max(0, Math.floor(w.balance_pln / pagePrice)) : 0} kr.</span>
+                  </td>
                   <td className="whitespace-nowrap px-3 py-2 text-right">{zl(w.topups_pln)}</td>
                   <td className="whitespace-nowrap px-3 py-2 text-right">{zl(w.charges_pln)}</td>
                   <td className="whitespace-nowrap px-3 py-2 text-right text-muted">${w.cost_usd.toFixed(3)}</td>

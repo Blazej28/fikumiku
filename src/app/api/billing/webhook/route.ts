@@ -24,7 +24,7 @@ export async function POST(req: Request) {
         uid: userId,
         amount,
         ref_: s.id,
-        note_: `Doładowanie ${amount.toFixed(2).replace(".", ",")} zł`,
+        note_: `Doładowanie kredek (${amount.toFixed(2).replace(".", ",")} zł)`,
       });
       if (error) {
         console.error("wallet credit", error);
