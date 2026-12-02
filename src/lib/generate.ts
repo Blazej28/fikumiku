@@ -3,6 +3,7 @@ import { randomUUID } from "crypto";
 import { buildImagePrompt } from "./styles";
 import { generateImage } from "./images/providers";
 import { toPrintableLineArt } from "./images/process";
+import { isLandscape } from "./formats";
 import { sceneToEnglish } from "./ai";
 import { setUsageMeta } from "./usage";
 import type { Store } from "./store/types";
@@ -24,7 +25,7 @@ export async function generatePage(store: Store, page: Page): Promise<Page> {
       scene: sceneEn,
       instructions: project.options.instructions,
     });
-    const raw = await generateImage({ prompt, portrait: project.format !== "square", seed: page.id + Date.now() });
+    const raw = await generateImage({ prompt, portrait: project.format !== "square", landscape: isLandscape(project.format), seed: page.id + Date.now() });
     const png = await toPrintableLineArt(raw, project.format);
     const imagePath = `${project.id}/${page.id}-${randomUUID().slice(0, 8)}.png`;
     await store.putImage(imagePath, png);

@@ -2,7 +2,7 @@ import { withUser, json, fail } from "@/lib/api";
 import { supabaseEnabled } from "@/lib/config";
 import { supabaseServer } from "@/lib/supabase/server";
 import { fundsProblem } from "@/lib/billing";
-import { MAX_PHOTOS, MAX_PHOTO_BYTES, PHOTOS_PER_DAY, makePhotoBook, photosLeftToday } from "@/lib/photoBook";
+import { MAX_PHOTOS, MAX_PHOTO_BYTES, PHOTOS_PER_DAY, makePhotoBook, parseOrientation, photosLeftToday } from "@/lib/photoBook";
 
 export const maxDuration = 300;
 
@@ -25,6 +25,7 @@ export const POST = withUser(async (req, { user, store }) => {
     user.id,
     chosen.map((f) => ({ name: f.name || "zdjęcie", load: async () => Buffer.from(await f.arrayBuffer()) })),
     title,
+    parseOrientation(form.get("orientation")),
   );
   return json(out);
 });

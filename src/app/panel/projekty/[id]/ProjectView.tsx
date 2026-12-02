@@ -24,6 +24,8 @@ export default function ProjectView({ project, initialPages, kid, autostart }: {
   const [mailing, setMailing] = useState(false);
   const [otherOpen, setOtherOpen] = useState(false);
   const [otherTo, setOtherTo] = useState("");
+  const [format, setFormat] = useState(project.format);
+  const [turning, setTurning] = useState(false);
 
   async function emailPdf(to?: string) {
     setMailing(true);
@@ -49,7 +51,24 @@ export default function ProjectView({ project, initialPages, kid, autostart }: {
   const started = useRef(false);
   const noFunds = useRef(false);
   const style = getStyle(project.style_id);
-  const f = formatInfo(project.format);
+  const f = formatInfo(format);
+  const turnable = format === "a4" || format === "a4-poziomo";
+
+  async function turn(next: "a4" | "a4-poziomo") {
+    if (next === format || turning) return;
+    setTurning(true);
+    setNotice("Obracam strony…");
+    try {
+      const res = await fetch(`/api/projects/${project.id}`, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ format: next }) });
+      const data: { pages?: Page[]; error?: string } = await res.json();
+      if (!res.ok) return setNotice(data.error ?? "Nie udało się obrócić stron.");
+      setFormat(next);
+      if (data.pages) setPages(data.pages);
+      setNotice("");
+    } finally {
+      setTurning(false);
+    }
+  }
 
   const patchPage = (id: string, p: Partial<Page>) => setPages((list) => list.map((x) => (x.id === id ? { ...x, ...p } : x)));
 
@@ -172,6 +191,15 @@ export default function ProjectView({ project, initialPages, kid, autostart }: {
           </div>
         </div>
         <div className="flex flex-wrap items-center gap-3 text-sm">
+          {turnable && (
+            <span className="flex items-center gap-1 rounded-full bg-cream p-1 font-bold" role="group" aria-label="Orientacja strony">
+              {(["a4", "a4-poziomo"] as const).map((id) => (
+                <button key={id} type="button" disabled={turning || running} onClick={() => turn(id)} className={`rounded-full px-3 py-1 ${format === id ? "bg-grape text-white" : "text-muted"}`}>
+                  {id === "a4" ? "▯ Pionowo" : "▭ Poziomo"}
+                </button>
+              ))}
+            </span>
+          )}
           <label className="flex items-center gap-2 rounded-full bg-cream px-3 py-1.5 font-bold"><input type="checkbox" className="accent-grape" checked={options.titlePage} onChange={() => toggle("titlePage")} /> Strona tytułowa</label>
           <label className="flex items-center gap-2 rounded-full bg-cream px-3 py-1.5 font-bold"><input type="checkbox" className="accent-grape" checked={options.blankBacks} onChange={() => toggle("blankBacks")} /> Co druga pusta</label>
           <label className="flex items-center gap-2 rounded-full bg-cream px-3 py-1.5 font-bold">Ramka
