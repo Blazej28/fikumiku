@@ -10,7 +10,7 @@ export default async function LoginPage() {
   return (
     <main className="mx-auto grid min-h-dvh max-w-md content-center gap-6 px-4 py-10">
       <div className="flex items-end justify-between">
-        <Logo />
+        <Logo className="h-20" />
         <Fiku size={70} />
       </div>
       <Suspense>

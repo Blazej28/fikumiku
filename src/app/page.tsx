@@ -8,7 +8,7 @@ export default async function Home() {
   return (
     <main className="mx-auto max-w-6xl px-4 sm:px-6">
       <header className="flex items-center justify-between py-5">
-        <Logo />
+        <Logo className="h-16 sm:h-20" />
         <Link href={user ? "/panel" : "/logowanie"} className="btn-soft">
           {user ? "Mój panel" : "Zaloguj się"}
         </Link>

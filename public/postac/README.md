@@ -1,2 +1,3 @@
-Wrzuć tutaj grafikę postaci jako `fiku.png` (przezroczyste tło, pionowa, ok. 600×840 px).
-Aplikacja sama jej użyje zamiast rysunkowego ołówka-zastępstwa.
+`fiku.png` to postać Fiku (skaczący ołówek). Podmień plik, żeby zmienić wygląd asystenta.
+Gdy pliku nie ma, aplikacja pokazuje rysunkowy ołówek zastępczy.
+Źródła grafik w pełnej rozdzielczości: `assets/fiku-zrodlo.webp`, `assets/logo-zrodlo.webp`.
