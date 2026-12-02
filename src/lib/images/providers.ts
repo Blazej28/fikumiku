@@ -1,5 +1,5 @@
 import "server-only";
-import OpenAI from "openai";
+import OpenAI, { toFile } from "openai";
 import { config } from "../config";
 import { demoDrawing } from "./demo";
 import { openaiImageCost, replicateImageCost } from "../pricing";
@@ -71,4 +71,35 @@ async function replicateImage({ prompt, portrait }: GenerateInput): Promise<Buff
   });
   const img = await fetch(url);
   return Buffer.from(await img.arrayBuffer());
+}
+
+/** Turns a parent's photo (PNG bytes) into black-and-white line art for coloring. */
+export async function photoToLineArt(photo: Buffer, opts: { portrait: boolean; ageHint: string; seed: string }): Promise<Buffer> {
+  if (config.imageProvider === "demo") return demoDrawing(opts.seed, opts.portrait);
+  if (config.imageProvider !== "openai") throw new Error("Kolorowanki ze zdjęć wymagają modelu OpenAI.");
+  const client = new OpenAI();
+  const res = await client.images.edit({
+    model: config.openaiImageModel,
+    image: await toFile(photo, "zdjecie.png", { type: "image/png" }),
+    prompt:
+      `Turn this photo into a printable coloring page for children (${opts.ageHint}). ` +
+      "Pure black outlines on a plain white background, no shading, no gray, no color fills, no text. " +
+      "Keep the people, pets and main objects recognizable but simplified and friendly, in a cute cartoon style. " +
+      "Simplify the background. Leave large empty areas to color in.",
+    size: opts.portrait ? "1024x1536" : "1536x1024",
+    quality: "medium",
+    n: 1,
+  });
+  await trackUsage({
+    kind: "image",
+    provider: "openai",
+    model: config.openaiImageModel,
+    purpose: "zdjecie",
+    input_tokens: res.usage?.input_tokens ?? 0,
+    output_tokens: res.usage?.output_tokens ?? 0,
+    cost_usd: openaiImageCost(res.usage),
+  });
+  const b64 = res.data?.[0]?.b64_json;
+  if (!b64) throw new Error("Model nie zwrócił obrazka.");
+  return Buffer.from(b64, "base64");
 }

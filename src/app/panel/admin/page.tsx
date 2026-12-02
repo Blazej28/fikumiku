@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import { getStore, requireUser } from "@/lib/auth";
 import { config } from "@/lib/config";
 import type { Usage } from "@/lib/types";
-import InviteForm from "./InviteForm";
+import InviteForm from "@/components/InviteForm";
 
 export const metadata = { title: "Superadmin – koszty" };
 export const dynamic = "force-dynamic";
