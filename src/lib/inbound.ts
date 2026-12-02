@@ -6,11 +6,11 @@ import { MAIL_REPLY_TO, familyPhotosHtml, noticeMailHtml, photoMailHtml, sendMai
 import { MAIL_DOMAIN, mailboxAddress } from "./mailbox";
 import { withUsage } from "./usage";
 import { fundsProblem } from "./billing";
-import { limitMessage, saveInboxPhotos } from "./photoInbox";
+import { keepPhotos, libraryProblem, limitMessage, once, saveInboxPhotos } from "./photoInbox";
 import { MAX_PHOTOS, MAX_PHOTO_BYTES, PHOTOS_PER_DAY, makePhotoBook, photosLeftToday } from "./photoBook";
 
 // Photos e-mailed to a parent's personal address (kasia-7k2q@fikumiku.studio)
-// from the mom herself become coloring pages at once (the photo is only held in memory).
+// from the mom herself become coloring pages at once (and the photos are kept in her library).
 // Photos from anyone else wait in her photo library in the panel until she picks or deletes them.
 
 export interface ReceivedEmail {
@@ -119,6 +119,13 @@ export async function handleInbound(mail: ReceivedEmail) {
     return;
   }
 
+  const full = await libraryProblem(admin, user.id, photos.length);
+  if (full) {
+    await reply("Brak miejsca na nowe zdjęcia", noticeMailHtml(name, `Nie zrobiliśmy kolorowanki, bo zdjęcia nie zmieszczą się w Twojej bibliotece. ${full}`, mailbox));
+    await mark({ user_id: user.id, status: "limit" });
+    return;
+  }
+
   const noFunds = await fundsProblem({ pages: photos.length, userId: user.id, email: user.email });
   if (noFunds) {
     await reply(
@@ -136,16 +143,12 @@ export async function handleInbound(mail: ReceivedEmail) {
   await withUsage(
     (u) => store.logUsage(u, user.email!),
     async () => {
-      const { projectId, done, failed } = await makePhotoBook(
-        admin,
-        store,
-        user.id,
-        photos.map((p, i) => ({
-          name: p.filename ?? `zdjęcie ${i + 1}`,
-          load: async () => Buffer.from(await (await fetch(p.download_url)).arrayBuffer()),
-        })),
-        generic ? "" : subject,
-      );
+      const inputs = photos.map((p, i) => ({
+        name: p.filename ?? `zdjęcie ${i + 1}`,
+        load: once(async () => Buffer.from(await (await fetch(p.download_url)).arrayBuffer())),
+      }));
+      const { projectId, done, failed } = await makePhotoBook(admin, store, user.id, inputs, generic ? "" : subject);
+      await keepPhotos(admin, user.id, user.email!, inputs, projectId).catch((e) => console.error("keep photos", e));
       const pdf = done ? await projectPdf(store, projectId) : null;
       await reply(
         done ? `Kolorowanka ze zdjęcia gotowa 🖍️` : "Nie udało się zrobić kolorowanki",

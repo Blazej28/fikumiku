@@ -4,8 +4,8 @@ import sharp from "sharp";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { getSettings } from "./billing";
 
-// The mom's photo library: photos e-mailed by family (anyone but the mom herself) and
-// photos she added to a story. They stay until she deletes them, up to photoLimit()
+// The mom's photo library: photos e-mailed by family, photos she e-mailed or uploaded
+// herself for a coloring page, and photos she added to a story. They stay until she deletes them, up to photoLimit()
 // photos per mom (superadmin sets it, 100 by default).
 
 export const DEFAULT_PHOTO_LIMIT = 100;
@@ -87,4 +87,23 @@ export async function listInbox(sb: SupabaseClient, userId: string, limit = DEFA
     .order("created_at", { ascending: false })
     .limit(Math.max(limit, DEFAULT_PHOTO_LIMIT));
   return (data ?? []) as InboxPhoto[];
+}
+
+/** Remembers a loader's result, so a photo is downloaded/read only once. */
+export function once(load: () => Promise<Buffer>): () => Promise<Buffer> {
+  let p: Promise<Buffer> | null = null;
+  return () => (p ??= load());
+}
+
+/** Room left in the mom's library, or the limit message when `adding` photos would not fit. */
+export async function libraryProblem(sb: SupabaseClient, userId: string, adding: number): Promise<string | null> {
+  const limit = await photoLimit(sb);
+  return (await countPhotos(sb, userId)) + adding > limit ? limitMessage(limit) : null;
+}
+
+/** Keeps photos the mom turned into a coloring page in her library, linked to that project. */
+export async function keepPhotos(sb: SupabaseClient, userId: string, from: string, photos: { name: string; load: () => Promise<Buffer> }[], projectId: string) {
+  const saved = await saveInboxPhotos(sb, userId, from, photos);
+  if (saved.ids.length) await sb.from("fk_photos").update({ used_project_id: projectId }).eq("user_id", userId).in("id", saved.ids);
+  return saved;
 }

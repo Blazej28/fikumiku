@@ -20,7 +20,7 @@ export default async function Photos() {
       <div>
         <h1 className="text-3xl font-black">📸 Kolorowanki z Twoich zdjęć</h1>
         <p className="mt-1 max-w-2xl text-muted">
-          Zdjęcie z wakacji, ulubiony piesek, urodziny babci? Fiku zamieni je w kolorowankę z wyraźnymi konturami, gotową do druku. Dziecko pokoloruje własne wspomnienia. Zdjęcia zamienione tu od razu w kolorowankę nie są zapisywane. Zdjęcia od rodziny i te dodane do bajek czekają poniżej, dopóki ich nie usuniesz.
+          Zdjęcie z wakacji, ulubiony piesek, urodziny babci? Fiku zamieni je w kolorowankę z wyraźnymi konturami, gotową do druku. Dziecko pokoloruje własne wspomnienia. Wszystkie zdjęcia (Twoje, od rodziny i z bajek) zapisujemy poniżej, a gotowe kolorowanki w „Projektach”. Zostają, dopóki ich nie usuniesz.
         </p>
       </div>
       <PhotoTab mailbox={mailbox} email={user.email} />
