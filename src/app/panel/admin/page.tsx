@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getStore, requireUser } from "@/lib/auth";
-import { config } from "@/lib/config";
+import { config, textModel, textProvider } from "@/lib/config";
 import type { Usage } from "@/lib/types";
 import InviteForm from "@/components/InviteForm";
 
@@ -161,7 +161,7 @@ export default async function Admin({ searchParams }: { searchParams: Promise<{ 
       </div>
 
       <p className="text-sm text-muted">
-        Kwoty to szacunek z liczby tokenów i cennika ({config.openaiImageModel}, {config.claudeModel}), kurs {PLN} zł/USD. Dokładne rozliczenie jest w panelach OpenAI i Anthropic.
+        Kwoty to szacunek z liczby tokenów i cennika ({config.openaiImageModel}, {textModel()}), kurs {PLN} zł/USD. Dokładne rozliczenie jest w panelu {textProvider() === "anthropic" ? "OpenAI i Anthropic" : "OpenAI"}.
       </p>
     </div>
   );
