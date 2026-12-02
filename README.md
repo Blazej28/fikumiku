@@ -45,7 +45,6 @@ Każde narysowanie kolorowanki i każda rozmowa z Fiku zapisuje się w tabeli `f
 Panel: `/panel/admin`. Dostęp mają adresy z tabeli `fk_admins` (dodaj w SQL Editor:
 `insert into public.fk_admins (email) values ('twoj@email.pl');`). Schemat: `supabase/usage.sql`.
 
-<<<<<<< Updated upstream
 ## Okazje i pakiety
 
 `/panel/pakiety`: kalendarz okazji (święta, Dzień Mamy, urodziny dzieci) i pakiety do nauki (alfabet, cyferki, angielski, kształty). Pakiet tylko wypełnia kreator (`/panel/nowa?pakiet=<id>`), dane są w `src/lib/packs.ts`.
@@ -53,9 +52,8 @@ Pakiety edukacyjne mają `allowText`, więc model obrazów rysuje duże litery i
 
 Przypomnienia mailem: tabela `fk_reminders` (`supabase/reminders.sql`) i codzienny cron Vercela `/api/cron/reminders` (`vercel.json`, 6:00 UTC).
 Potrzebne zmienne: `CRON_SECRET` (dowolny długi ciąg), `SUPABASE_SERVICE_ROLE_KEY`, `RESEND_API_KEY`.
-=======
+
 ## Galeria prac i album
 
 `/panel/galeria`: mama dodaje zdjęcia pokolorowanych stron (z telefonu), z podpisem, datą i dzieckiem. Przycisk „Album w PDF” składa A4 z okładką i jedną pracą na stronę za wybrany rok (`/api/gallery/album?year=2026&kid=<id>`).
 Tabela `fk_gallery` (`supabase/gallery.sql`), pliki w buckecie `fikumiku-obrazki` pod `<user id>/galeria/<id>.jpg`.
->>>>>>> Stashed changes
