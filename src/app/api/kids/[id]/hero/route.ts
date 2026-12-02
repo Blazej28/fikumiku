@@ -2,6 +2,7 @@ import sharp from "sharp";
 import { withUser, json, fail } from "@/lib/api";
 import { describeHeroPhoto, heroFromPolish } from "@/lib/ai";
 import { setUsageMeta } from "@/lib/usage";
+import { requireFunds } from "@/lib/billing";
 
 export const maxDuration = 60;
 
@@ -14,6 +15,7 @@ const missingColumns = (e: unknown) => e instanceof Error && /hero/.test(e.messa
 export const POST = withUser<{ id: string }>(async (req, { store }, { id }) => {
   const kid = await store.getKid(id);
   if (!kid) return fail("Nie ma takiego dziecka.", 404);
+  await requireFunds(0, () => store.isAdmin());
   setUsageMeta({ kid_id: kid.id, kid_name: kid.name });
 
   let hero;
