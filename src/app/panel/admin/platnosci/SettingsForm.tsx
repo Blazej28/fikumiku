@@ -90,7 +90,7 @@ export default function SettingsForm({ initial, avgImageCostUsd }: { initial: Bi
         {field("Stała cena kolorowanki (zł)", "page_price_pln", "puste = liczona z prawdziwego kosztu")}
         {field("Activity book: % ceny kolorowanki", "puzzle_price_percent", "za każdą stronę z zadaniami; 50 = połowa")}
         {field("Szacunkowy koszt obrazka ($)", "est_image_cost_usd", avgImageCostUsd ? `w tym miesiącu średnio $${avgImageCostUsd.toFixed(4)}` : undefined)}
-        {field("Prezent na start (zł)", "signup_bonus_pln", "dla nowych kont, np. 2 zł na próbę")}
+        {field("Kredki na start", "signup_bonus_pln", "każda nowa mama dostaje je przy pierwszym wejściu (1 kredka = 1 zł)")}
         {field("Bonus za polecenie (zł)", "referral_bonus_pln", "dla każdej z dwóch mam, po pierwszym doładowaniu poleconej")}
         {field("Najmniejsze doładowanie (zł)", "min_topup_pln")}
         {field("Przyciski doładowań (zł)", "topup_options", "np. 20, 50, 100")}
