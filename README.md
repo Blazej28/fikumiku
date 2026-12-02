@@ -16,7 +16,7 @@ Bez żadnych kluczy aplikacja działa w **trybie próbnym**: konta i obrazki w f
 |---|---|
 | `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Konta mam, baza i obrazki w Supabase |
 | `IMAGE_PROVIDER` | `demo`, `openai` albo `replicate` |
-| `OPENAI_API_KEY`, `OPENAI_IMAGE_MODEL` | Rysowanie przez OpenAI (domyślnie `gpt-image-1.5`) |
+| `OPENAI_API_KEY`, `OPENAI_IMAGE_MODEL` | Rysowanie przez OpenAI (domyślnie `gpt-image-2.6-flare`) |
 | `REPLICATE_API_TOKEN`, `REPLICATE_MODEL` | Rysowanie przez Replicate (domyślnie FLUX schnell) |
 | `ANTHROPIC_API_KEY`, `CLAUDE_MODEL` | Rozmowa z Fiku i planowanie stron książeczki |
 | `SESSION_SECRET` | Tylko tryb próbny: podpis ciasteczka sesji |

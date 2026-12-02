@@ -16,7 +16,7 @@ export interface GenerateInput {
 function openaiError(e: unknown): never {
   const msg = e instanceof Error ? e.message : String(e);
   if (/does not exist|must be verified|verify/i.test(msg))
-    throw new Error(`OpenAI nie daje dostępu do modelu ${config.openaiImageModel}. Zweryfikuj organizację w OpenAI (Settings → Organization → Verify) i sprawdź, czy projekt Fikumiku ma ten model w dozwolonych.`);
+    throw new Error(`OpenAI nie udostępnia modelu ${config.openaiImageModel} (mógł zostać wyłączony albo projekt nie ma do niego dostępu). Ustaw inny model w zmiennej OPENAI_IMAGE_MODEL.`);
   if (/quota|billing|insufficient/i.test(msg)) throw new Error("Brak środków na koncie OpenAI. Doładuj kredyty (Billing → Add credits).");
   throw e instanceof Error ? e : new Error(msg);
 }
@@ -38,7 +38,7 @@ async function openaiImage({ prompt, portrait }: GenerateInput): Promise<Buffer>
     model: config.openaiImageModel,
     prompt,
     size: portrait ? "1024x1536" : "1024x1024",
-    quality: "medium",
+    quality: config.openaiImageQuality,
     n: 1,
   });
   await trackUsage({
@@ -97,7 +97,7 @@ export async function photoToLineArt(photo: Buffer, opts: { portrait: boolean; a
       "Keep the people, pets and main objects recognizable but simplified and friendly, in a cute cartoon style. " +
       "Simplify the background. Leave large empty areas to color in.",
     size: opts.portrait ? "1024x1536" : "1536x1024",
-    quality: "medium",
+    quality: config.openaiImageQuality,
     n: 1,
   })
     .catch(openaiError);

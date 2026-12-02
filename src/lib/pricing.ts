@@ -18,7 +18,7 @@ export function claudeCost(model: string, input: number, output: number): number
 export function openaiImageCost(usage: { input_tokens?: number; output_tokens?: number } | undefined): number {
   if (!usage?.output_tokens) return num(process.env.OPENAI_IMAGE_PRICE_PER_IMAGE, 0.05);
   const pin = num(process.env.OPENAI_IMAGE_PRICE_IN, 5);
-  const pout = num(process.env.OPENAI_IMAGE_PRICE_OUT, 40);
+  const pout = num(process.env.OPENAI_IMAGE_PRICE_OUT, 30);
   return ((usage.input_tokens ?? 0) * pin + usage.output_tokens * pout) / 1e6;
 }
 
