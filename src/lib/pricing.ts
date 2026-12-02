@@ -15,11 +15,22 @@ export function claudeCost(model: string, input: number, output: number): number
   return (input * pin + output * pout) / 1e6;
 }
 
-export function openaiImageCost(usage: { input_tokens?: number; output_tokens?: number } | undefined): number {
+type ImageUsage = {
+  input_tokens?: number;
+  output_tokens?: number;
+  input_tokens_details?: { text_tokens?: number; image_tokens?: number };
+};
+
+/** OpenAI image models bill text input, image input (photo edits) and output at different rates. */
+export function openaiImageCost(usage: ImageUsage | undefined): number {
   if (!usage?.output_tokens) return num(process.env.OPENAI_IMAGE_PRICE_PER_IMAGE, 0.05);
-  const pin = num(process.env.OPENAI_IMAGE_PRICE_IN, 5);
+  const pText = num(process.env.OPENAI_IMAGE_PRICE_IN, 5);
+  const pImage = num(process.env.OPENAI_IMAGE_PRICE_IN_IMAGE, 8);
   const pout = num(process.env.OPENAI_IMAGE_PRICE_OUT, 30);
-  return ((usage.input_tokens ?? 0) * pin + usage.output_tokens * pout) / 1e6;
+  const input = usage.input_tokens ?? 0;
+  const image = usage.input_tokens_details?.image_tokens ?? 0;
+  const text = usage.input_tokens_details?.text_tokens ?? input - image;
+  return (text * pText + image * pImage + usage.output_tokens * pout) / 1e6;
 }
 
 export const replicateImageCost = () => num(process.env.REPLICATE_PRICE_PER_IMAGE, 0.003);

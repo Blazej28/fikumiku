@@ -5,7 +5,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { photoToLineArt } from "./images/providers";
 import { toPrintableLineArt } from "./images/process";
 import { setUsageMeta } from "./usage";
-import { AGE_GROUPS, type AgeGroup, type Kid } from "./types";
+import { AGE_GROUPS, type AgeGroup, type Kid, type PageFormat } from "./types";
 import type { Store } from "./store/types";
 
 // Turns parents' photos (from e-mail or the panel upload) into a coloring book.
@@ -32,11 +32,38 @@ export async function photosLeftToday(sb: SupabaseClient, userId: string): Promi
   return Math.max(PHOTOS_PER_DAY - (count ?? 0), 0);
 }
 
+export type Orientation = "auto" | "pionowo" | "poziomo";
+export const parseOrientation = (v: unknown): Orientation => (v === "pionowo" || v === "poziomo" ? v : "auto");
+
+/** Loads a photo upright (EXIF rotation applied) and tells whether it is wider than tall. */
+async function loadUpright(photo: PhotoInput) {
+  const img = sharp(await photo.load());
+  const meta = await img.metadata();
+  const swap = (meta.orientation ?? 1) >= 5; // phone photos stored sideways
+  const width = (swap ? meta.height : meta.width) ?? 1;
+  const height = (swap ? meta.width : meta.height) ?? 1;
+  const png = await img.rotate().resize(1536, 1536, { fit: "inside", withoutEnlargement: true }).png().toBuffer();
+  return { png, wide: width > height };
+}
+
 /** Must run inside withUsage so every image's cost lands in the counter. */
-export async function makePhotoBook(sb: SupabaseClient, store: Store, userId: string, photos: PhotoInput[], title: string) {
+export async function makePhotoBook(
+  sb: SupabaseClient,
+  store: Store,
+  userId: string,
+  photos: PhotoInput[],
+  title: string,
+  orientation: Orientation = "auto",
+) {
   const kid = ((await sb.from("fk_kids").select("*").eq("user_id", userId).order("created_at").limit(1)).data?.[0] ?? null) as Kid | null;
   const age: AgeGroup = kid?.age_group ?? "przedszkolak";
   const ageHint = AGE_GROUPS.find((a) => a.id === age)?.hint ?? "";
+
+  // Read the photos first, so "auto" can pick the page orientation from them.
+  const loaded = await Promise.all(photos.map((p) => loadUpright(p).catch((e: unknown) => (e instanceof Error ? e : new Error(String(e))))));
+  const ok = loaded.flatMap((l) => (l instanceof Error ? [] : [l]));
+  const landscape = orientation === "poziomo" || (orientation === "auto" && ok.length > 0 && ok.filter((l) => l.wide).length * 2 > ok.length);
+  const format: PageFormat = landscape ? "a4-poziomo" : "a4";
 
   const { project, pages } = await store.createProject(
     {
@@ -45,7 +72,7 @@ export async function makePhotoBook(sb: SupabaseClient, store: Store, userId: st
       theme: "zdjęcie",
       style_id: "grube-kontury",
       age_group: age,
-      format: "a4",
+      format,
       options: { titlePage: false, blankBacks: false, border: 0, instructions: "" },
       source: "mail",
     },
@@ -63,12 +90,11 @@ export async function makePhotoBook(sb: SupabaseClient, store: Store, userId: st
     setUsageMeta({ project_id: project.id, page_id: page.id, kid_id: kid?.id ?? null, kid_name: kid?.name ?? null });
     await store.updatePage(page.id, { status: "generating" });
     try {
-      const img = sharp(await photo.load()).rotate();
-      const { width = 1, height = 1 } = await img.metadata();
-      const png = await img.resize(1536, 1536, { fit: "inside", withoutEnlargement: true }).png().toBuffer();
-      const art = await photoToLineArt(png, { portrait: height >= width, ageHint, seed: page.id });
+      const l = loaded[i];
+      if (l instanceof Error) throw l;
+      const art = await photoToLineArt(l.png, { portrait: !landscape, ageHint, seed: page.id });
       const imagePath = `${project.id}/${page.id}-${randomUUID().slice(0, 8)}.png`;
-      await store.putImage(imagePath, await toPrintableLineArt(art, "a4"));
+      await store.putImage(imagePath, await toPrintableLineArt(art, format));
       await store.updatePage(page.id, { status: "done", image_path: imagePath });
     } catch (e) {
       const message = e instanceof Error ? e.message : String(e);
@@ -76,7 +102,7 @@ export async function makePhotoBook(sb: SupabaseClient, store: Store, userId: st
       failed.push(photo.name);
       await store.updatePage(page.id, {
         status: "error",
-        error: /unsupported image format|heif|heic/i.test(message) ? "Nie umiem otworzyć tego formatu. Wyślij zdjęcie JPG lub PNG." : message.slice(0, 500),
+        error: /unsupported image format|heif|heic|input buffer/i.test(message) ? "Nie umiem otworzyć tego formatu. Wyślij zdjęcie JPG lub PNG." : message.slice(0, 500),
       });
     }
   }

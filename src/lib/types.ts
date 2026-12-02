@@ -1,5 +1,5 @@
 export type AgeGroup = "maluch" | "przedszkolak" | "szkolny" | "nastolatek" | "dorosly";
-export type PageFormat = "a4" | "letter" | "square";
+export type PageFormat = "a4" | "a4-poziomo" | "letter" | "square";
 export type PageStatus = "pending" | "generating" | "done" | "error";
 
 export interface AppUser {
@@ -64,6 +64,7 @@ export const AGE_GROUPS: { id: AgeGroup; label: string; hint: string }[] = [
 
 export const FORMATS: { id: PageFormat; label: string; widthIn: number; heightIn: number }[] = [
   { id: "a4", label: "A4 (drukarka domowa)", widthIn: 8.27, heightIn: 11.69 },
+  { id: "a4-poziomo", label: "A4 poziomo", widthIn: 11.69, heightIn: 8.27 },
   { id: "letter", label: "8,5×11 cala (Letter / KDP)", widthIn: 8.5, heightIn: 11 },
   { id: "square", label: "8,5×8,5 cala (kwadrat)", widthIn: 8.5, heightIn: 8.5 },
 ];

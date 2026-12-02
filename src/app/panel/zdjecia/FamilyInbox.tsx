@@ -11,6 +11,7 @@ export default function FamilyInbox({ initial }: { initial: InboxPhoto[] }) {
   const [photos, setPhotos] = useState(initial);
   const [picked, setPicked] = useState<string[]>([]);
   const [title, setTitle] = useState("");
+  const [orientation, setOrientation] = useState<"auto" | "pionowo" | "poziomo">("auto");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
 
@@ -30,7 +31,7 @@ export default function FamilyInbox({ initial }: { initial: InboxPhoto[] }) {
     setBusy(true);
     setError("");
     try {
-      const res = await fetch("/api/photos/inbox", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ids: picked, title }) });
+      const res = await fetch("/api/photos/inbox", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ids: picked, title, orientation }) });
       const data: { projectId?: string; error?: string } = await res.json();
       if (!res.ok || !data.projectId) return setError(data.error ?? "Nie udało się. Spróbuj jeszcze raz.");
       router.push(`/panel/projekty/${data.projectId}`);
@@ -79,6 +80,11 @@ export default function FamilyInbox({ initial }: { initial: InboxPhoto[] }) {
           </div>
           <div className="flex flex-wrap items-center gap-3">
             <input className="input max-w-xs" placeholder="Nazwa kolorowanki (opcjonalnie)" value={title} onChange={(e) => setTitle(e.target.value)} aria-label="Nazwa" />
+            <select className="input max-w-xs" value={orientation} onChange={(e) => setOrientation(e.target.value as "auto" | "pionowo" | "poziomo")} aria-label="Orientacja strony">
+              <option value="auto">Orientacja: jak zdjęcie (automatycznie)</option>
+              <option value="pionowo">Strona pionowa</option>
+              <option value="poziomo">Strona pozioma (szerokie zdjęcia)</option>
+            </select>
             <button type="button" onClick={draw} disabled={busy || !picked.length} className="btn-primary">
               {busy ? "Fiku rysuje… (ok. minuty)" : `Zrób kolorowankę ✨${picked.length ? ` (${picked.length})` : ""}`}
             </button>
