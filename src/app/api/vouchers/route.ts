@@ -39,8 +39,8 @@ export const POST = withUser(async (req, { user }) => {
     metadata: meta,
     payment_intent_data: { metadata: meta },
     ...(process.env.STRIPE_INVOICES === "1" ? { invoice_creation: { enabled: true } } : {}),
-    success_url: `${origin}/panel/portfel?bon=kupiony`,
-    cancel_url: `${origin}/panel/portfel?wplata=anulowana`,
+    success_url: `${origin}/panel/piornik?bon=kupiony`,
+    cancel_url: `${origin}/panel/piornik?wplata=anulowana`,
   });
   return json({ url: session.url });
 });

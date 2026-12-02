@@ -237,7 +237,7 @@ export default function ProjectView({ project, initialPages, kid, autostart }: {
         {notice && (
           <p className="text-sm font-bold text-grape">
             {notice}{" "}
-            {/portfel/i.test(notice) && <a className="underline" href="/panel/portfel">Doładuj teraz</a>}
+            {/piórnik/i.test(notice) && <a className="underline" href="/panel/piornik">Doładuj kredki</a>}
           </p>
         )}
       </div>

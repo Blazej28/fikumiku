@@ -31,11 +31,11 @@ export default function Wallets({ wallets, usdPln, pagePrice }: { wallets: Admin
     const res = await fetch("/api/admin/billing", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ action: "grant", email: gEmail, amount_pln: gPln.toFixed(2), note: `Prezent od Fikumiku (${gPages} kredek)` }),
+      body: JSON.stringify({ action: "grant", email: gEmail, amount_pln: gPln.toFixed(2), note: `Prezent od Fikumiku: ${gPln.toFixed(2).replace(".", ",")} kredek` }),
     });
     const data: { error?: string } = await res.json();
     setBusy("");
-    setGMsg(res.ok ? `Dodane: ${zl(gPln)} (${gPages} kredek) dla ${gEmail}.` : data.error ?? "Nie udało się.");
+    setGMsg(res.ok ? `Dodane: ${zl(gPln).replace("zł", "kredek")} (ok. ${gPages} kolorowanek) dla ${gEmail}.` : data.error ?? "Nie udało się.");
     if (res.ok) {
       setGEmail("");
       router.refresh();
@@ -49,7 +49,7 @@ export default function Wallets({ wallets, usdPln, pagePrice }: { wallets: Admin
   }
 
   async function adjust(w: AdminWallet) {
-    const v = prompt(`Ile zł dodać do portfela ${w.email}? (ujemna kwota odejmuje)`, "5");
+    const v = prompt(`Ile zł dodać do piórnika ${w.email}? (ujemna kwota odejmuje)`, "5");
     if (!v) return;
     const note = prompt("Opis dla mamy", "Prezent od Fikumiku") ?? "Korekta";
     setBusy(w.user_id);
@@ -77,12 +77,12 @@ export default function Wallets({ wallets, usdPln, pagePrice }: { wallets: Admin
         </select>
         <button className="btn-primary" disabled={busy === "grant" || gPln <= 0}>Dodaj</button>
       </div>
-      <p className="text-sm">= <b>{zl(gPln)}</b> = <b>{gPages} kredek</b> (kolorowanek)</p>
+      <p className="text-sm">= <b>{zl(gPln).replace("zł", "kredek")}</b> (1 kredka = 1 zł) ≈ <b>{gPages} kolorowanek</b></p>
       {gMsg && <p className="text-sm font-bold">{gMsg}</p>}
     </form>
     <div className="card overflow-hidden">
-      <h2 className="px-5 pt-5 text-lg font-black">Portfele mam</h2>
-      <p className="px-5 text-sm text-muted">Portfel zakłada się, gdy mama pierwszy raz coś narysuje albo wejdzie w Portfel.</p>
+      <h2 className="px-5 pt-5 text-lg font-black">Piórniki mam</h2>
+      <p className="px-5 text-sm text-muted">Piórnik zakłada się, gdy mama pierwszy raz coś narysuje albo wejdzie w Piórnik.</p>
       {wallets.length === 0 ? (
         <p className="p-5 text-muted">Jeszcze nic.</p>
       ) : (
@@ -104,7 +104,9 @@ export default function Wallets({ wallets, usdPln, pagePrice }: { wallets: Admin
                   <td className="px-5 py-2 font-bold">
                     {w.email} {w.free && <span className="rounded-full bg-mint-soft px-2 text-xs">bez opłat</span>}
                   </td>
-                  <td className={`whitespace-nowrap px-3 py-2 text-right font-bold ${w.balance_pln <= 0 ? "text-berry" : ""}`}>{zl(w.balance_pln)}</td>
+                  <td className={`whitespace-nowrap px-3 py-2 text-right font-bold ${w.balance_pln <= 0 ? "text-berry" : ""}`}>
+                    {zl(w.balance_pln)}
+                  </td>
                   <td className="whitespace-nowrap px-3 py-2 text-right">{zl(w.topups_pln)}</td>
                   <td className="whitespace-nowrap px-3 py-2 text-right">{zl(w.charges_pln)}</td>
                   <td className="whitespace-nowrap px-3 py-2 text-right text-muted">${w.cost_usd.toFixed(3)}</td>

@@ -1,5 +1,5 @@
 import { withUser, json, fail } from "@/lib/api";
-import { billingAvailable, getSettings } from "@/lib/billing";
+import { billingAvailable, getSettings, kredki } from "@/lib/billing";
 import { stripe, stripeReady } from "@/lib/stripe";
 
 const MAX_TOPUP = 1000;
@@ -28,15 +28,15 @@ export const POST = withUser(async (req, { user }) => {
         price_data: {
           currency: "pln",
           unit_amount: amount * 100,
-          product_data: { name: `Doładowanie portfela Fikumiku (${amount} zł)` },
+          product_data: { name: `Kredki Fikumiku: ${kredki(amount)}` },
         },
       },
     ],
     metadata: meta,
     payment_intent_data: { metadata: meta },
     ...(process.env.STRIPE_INVOICES === "1" ? { invoice_creation: { enabled: true } } : {}),
-    success_url: `${origin}/panel/portfel?wplata=ok`,
-    cancel_url: `${origin}/panel/portfel?wplata=anulowana`,
+    success_url: `${origin}/panel/piornik?wplata=ok`,
+    cancel_url: `${origin}/panel/piornik?wplata=anulowana`,
   });
   return json({ url: session.url });
 });
