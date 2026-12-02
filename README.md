@@ -57,3 +57,8 @@ Potrzebne zmienne: `CRON_SECRET` (dowolny długi ciąg), `SUPABASE_SERVICE_ROLE_
 
 `/panel/galeria`: mama dodaje zdjęcia pokolorowanych stron (z telefonu), z podpisem, datą i dzieckiem. Przycisk „Album w PDF” składa A4 z okładką i jedną pracą na stronę za wybrany rok (`/api/gallery/album?year=2026&kid=<id>`).
 Tabela `fk_gallery` (`supabase/gallery.sql`), pliki w buckecie `fikumiku-obrazki` pod `<user id>/galeria/<id>.jpg`.
+
+## Druk i wysyłka (wkrótce)
+
+Na stronie projektu jest karta „Wydrukowana książeczka prosto do domu” z ceną i znaczkiem „wkrótce”. Cena = (druk Gelato netto × (1 + VAT) + wysyłka) ÷ (1 − marża), zaokrąglona w górę do złotówki.
+Superadmin ustawia marżę, koszty i włącza zamawianie w `/panel/admin/druk` (tabela `fk_print_settings`, `supabase/print.sql`). Samo zamawianie przez API Gelato jeszcze nie jest podłączone.
