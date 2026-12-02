@@ -13,10 +13,10 @@ function rng(seed: string) {
   };
 }
 
-export async function demoDrawing(seed: string, portrait: boolean): Promise<Buffer> {
+export async function demoDrawing(seed: string, portrait: boolean, landscape = false): Promise<Buffer> {
   const r = rng(seed);
-  const W = 1024;
-  const H = portrait ? 1536 : 1024;
+  const W = landscape ? 1536 : 1024;
+  const H = portrait && !landscape ? 1536 : 1024;
   const line = 'stroke="black" stroke-width="9" stroke-linejoin="round" stroke-linecap="round"';
   const s = `fill="white" ${line}`;
   const parts: string[] = [];

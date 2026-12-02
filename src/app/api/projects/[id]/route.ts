@@ -1,5 +1,11 @@
 import { withUser, json, fail } from "@/lib/api";
+import { randomUUID } from "crypto";
 import { planScenes } from "@/lib/ai";
+import { refitLineArt } from "@/lib/images/process";
+import type { PageFormat } from "@/lib/types";
+
+// A4 pages can be turned between portrait and landscape.
+const TURNABLE: PageFormat[] = ["a4", "a4-poziomo"];
 
 export const maxDuration = 60;
 
@@ -23,8 +29,25 @@ export const PATCH = withUser<{ id: string }>(async (req, { store }, { id }) => 
       border: Math.max(0, Math.min(5, Number(b.options.border ?? project.options.border) || 0)),
     };
   }
+  // Turning the pages: existing drawings are re-fitted to the new shape for free (no AI call).
+  let pages;
+  if (typeof b.format === "string" && b.format !== project.format && TURNABLE.includes(b.format as PageFormat) && TURNABLE.includes(project.format)) {
+    const format = b.format as PageFormat;
+    patch.format = format;
+    pages = await store.listPages(id);
+    for (const pg of pages) {
+      if (!pg.image_path) continue;
+      const data = await store.getImage(pg.image_path);
+      if (!data) continue;
+      const next = `${id}/${pg.id}-${randomUUID().slice(0, 8)}.png`;
+      await store.putImage(next, await refitLineArt(data, format));
+      await store.deleteImages([pg.image_path]).catch(() => undefined);
+      await store.updatePage(pg.id, { image_path: next });
+    }
+    pages = await store.listPages(id);
+  }
   await store.updateProject(id, patch);
-  return json({ ok: true });
+  return json({ ok: true, pages });
 });
 
 export const DELETE = withUser<{ id: string }>(async (_req, { store }, { id }) => {

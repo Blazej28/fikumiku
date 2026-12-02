@@ -9,6 +9,8 @@ import { trackUsage } from "../usage";
 export interface GenerateInput {
   prompt: string;
   portrait: boolean;
+  /** Wide picture (for landscape pages); wins over portrait. */
+  landscape?: boolean;
   seed: string;
 }
 
@@ -31,16 +33,16 @@ export async function generateImage(input: GenerateInput): Promise<Buffer> {
     case "recraft":
       return recraftImage(input);
     default:
-      return demoDrawing(input.seed, input.portrait);
+      return demoDrawing(input.seed, input.portrait, input.landscape);
   }
 }
 
-async function openaiImage({ prompt, portrait }: GenerateInput): Promise<Buffer> {
+async function openaiImage({ prompt, portrait, landscape }: GenerateInput): Promise<Buffer> {
   const client = new OpenAI();
   const res = await client.images.generate({
     model: config.openaiImageModel,
     prompt,
-    size: portrait ? "1024x1536" : "1024x1024",
+    size: landscape ? "1536x1024" : portrait ? "1024x1536" : "1024x1024",
     quality: config.openaiImageQuality,
     n: 1,
   });
@@ -58,13 +60,13 @@ async function openaiImage({ prompt, portrait }: GenerateInput): Promise<Buffer>
   return Buffer.from(b64, "base64");
 }
 
-async function replicateImage({ prompt, portrait }: GenerateInput): Promise<Buffer> {
+async function replicateImage({ prompt, portrait, landscape }: GenerateInput): Promise<Buffer> {
   const token = process.env.REPLICATE_API_TOKEN;
   const res = await fetch(`https://api.replicate.com/v1/models/${config.replicateModel}/predictions`, {
     method: "POST",
     headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json", Prefer: "wait=55" },
     body: JSON.stringify({
-      input: { prompt, aspect_ratio: portrait ? "2:3" : "1:1", output_format: "png", num_outputs: 1 },
+      input: { prompt, aspect_ratio: landscape ? "3:2" : portrait ? "2:3" : "1:1", output_format: "png", num_outputs: 1 },
     }),
   });
   if (!res.ok) throw new Error(`Replicate: ${res.status} ${await res.text()}`);
@@ -87,7 +89,7 @@ async function replicateImage({ prompt, portrait }: GenerateInput): Promise<Buff
 
 /** Turns a parent's photo (PNG bytes) into black-and-white line art for coloring. */
 export async function photoToLineArt(photo: Buffer, opts: { portrait: boolean; ageHint: string; seed: string }): Promise<Buffer> {
-  if (config.imageProvider === "demo") return demoDrawing(opts.seed, opts.portrait);
+  if (config.imageProvider === "demo") return demoDrawing(opts.seed, opts.portrait, !opts.portrait);
   if (config.imageProvider === "recraft") return recraftPhoto(photo, opts);
   if (config.imageProvider !== "openai") throw new Error("Kolorowanki ze zdjęć wymagają modelu OpenAI.");
   const client = new OpenAI();
@@ -159,14 +161,14 @@ async function recraftResult(res: Response, purpose: string): Promise<Buffer> {
 
 const recraftHeaders = () => ({ Authorization: `Bearer ${process.env.RECRAFT_API_TOKEN}` });
 
-async function recraftImage({ prompt, portrait }: GenerateInput): Promise<Buffer> {
+async function recraftImage({ prompt, portrait, landscape }: GenerateInput): Promise<Buffer> {
   const res = await fetch(`${RECRAFT_API}/images/generations`, {
     method: "POST",
     headers: { ...recraftHeaders(), "Content-Type": "application/json" },
     body: JSON.stringify({
       prompt,
       model: config.recraftModel,
-      size: portrait ? "2:3" : "1:1",
+      size: landscape ? "3:2" : portrait ? "2:3" : "1:1",
       n: 1,
       response_format: "url",
       ...(config.recraftModel.includes("vector") ? {} : { image_format: "png" }),

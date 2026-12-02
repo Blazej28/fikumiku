@@ -23,6 +23,7 @@ export default function PhotoTab({ mailbox, email }: { mailbox: string | null; e
   const [sent, setSent] = useState("");
   const [files, setFiles] = useState<File[]>([]);
   const [title, setTitle] = useState("");
+  const [orientation, setOrientation] = useState<"auto" | "pionowo" | "poziomo">("auto");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
 
@@ -49,6 +50,7 @@ export default function PhotoTab({ mailbox, email }: { mailbox: string | null; e
       const form = new FormData();
       for (const f of files.slice(0, 3)) form.append("photos", await shrink(f), f.name.replace(/\.\w+$/, "") + ".jpg");
       form.append("title", title);
+      form.append("orientation", orientation);
       const res = await fetch("/api/photos", { method: "POST", body: form });
       const data: { projectId?: string; done?: number; error?: string } = await res.json();
       if (!res.ok || !data.projectId) return setError(data.error ?? "Nie udało się. Spróbuj jeszcze raz.");
@@ -82,6 +84,11 @@ export default function PhotoTab({ mailbox, email }: { mailbox: string | null; e
         <p className="text-muted">Do 3 zdjęć naraz. Rysowanie trwa około minuty.</p>
         <input type="file" accept="image/*" multiple className="input" onChange={(e) => setFiles([...(e.target.files ?? [])].slice(0, 3))} aria-label="Zdjęcia" />
         <input className="input" placeholder="Nazwa kolorowanki (opcjonalnie), np. Dom pod lasem" value={title} onChange={(e) => setTitle(e.target.value)} aria-label="Tytuł" />
+        <select className="input" value={orientation} onChange={(e) => setOrientation(e.target.value as "auto" | "pionowo" | "poziomo")} aria-label="Orientacja strony">
+          <option value="auto">Orientacja: jak zdjęcie (automatycznie)</option>
+          <option value="pionowo">Strona pionowa</option>
+          <option value="poziomo">Strona pozioma (szerokie zdjęcia)</option>
+        </select>
         <button className="btn-primary justify-self-start" disabled={busy || !files.length}>{busy ? "Fiku rysuje… (ok. minuty)" : "Zrób kolorowankę ✨"}</button>
         {error && <p className="text-sm font-bold text-berry">{error}</p>}
       </form>

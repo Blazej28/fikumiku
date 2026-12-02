@@ -37,6 +37,12 @@ export async function toPrintableLineArt(input: Buffer, format: PageFormat): Pro
     .toBuffer();
 }
 
+/** Fits an existing page into another page shape (e.g. portrait → landscape) without redrawing. */
+export async function refitLineArt(png: Buffer, format: PageFormat): Promise<Buffer> {
+  const trimmed = await sharp(png).flatten({ background: "#ffffff" }).trim({ background: "#ffffff", threshold: 10 }).toBuffer().catch(() => png);
+  return toPrintableLineArt(trimmed, format);
+}
+
 export async function thumbnail(input: Buffer, width = 480): Promise<Buffer> {
   return sharp(input).resize({ width }).png({ palette: true }).toBuffer();
 }
