@@ -30,7 +30,8 @@ export default async function Dashboard() {
     { href: "/dziecko", icon: "mic" as IconName, eyebrow: "Dla dziecka", title: "Tryb dziecka", text: "Dziecko mówi, co chce pokolorować, a Fiku od razu rysuje.", bg: "linear-gradient(135deg, #a58bff 0%, #7c5cff 50%, #5b3fe0 100%)", shadow: "var(--shadow-glow-grape)" },
   ];
   const tiles = [
-    { href: "/panel/dzieci", icon: "smile" as IconName, title: "Profile dzieci", text: `${kids.length} ${kids.length === 1 ? "profil" : kids.length > 1 && kids.length < 5 ? "profile" : "profili"}`, tint: "bg-mint-soft text-mint" },
+    { href: "/panel/booki", icon: "puzzle" as IconName, title: "Activity book", text: "Łamigłówki, szlaczki, nauka pisania", tint: "bg-mint-soft text-[#1a9c90]" },
+    { href: "/panel/dzieci", icon: "smile" as IconName, title: "Profile dzieci", text: `${kids.length} ${kids.length === 1 ? "profil" : kids.length > 1 && kids.length < 5 ? "profile" : "profili"}`, tint: "bg-berry/10 text-berry" },
     { href: "/panel/style", icon: "palette" as IconName, title: "Biblioteka stylów", text: `${STYLES.length} stylów rysowania`, tint: "bg-orange-soft text-orange-dark" },
     { href: "/panel/zdjecia", icon: "camera" as IconName, title: "Z Twoich zdjęć", text: "Zdjęcie zamienione w kontury", tint: "bg-grape-soft text-grape" },
   ];
@@ -79,7 +80,7 @@ export default async function Dashboard() {
         ))}
       </section>
 
-      <section className="grid gap-4 sm:grid-cols-3">
+      <section className="grid gap-4 sm:grid-cols-2 2xl:grid-cols-4">
         {tiles.map((t) => (
           <Link key={t.href} href={t.href} className="card card-hover group flex items-center gap-4 p-5">
             <span className={`grid h-12 w-12 shrink-0 place-items-center rounded-2xl ${t.tint}`}><Icon name={t.icon} size={22} /></span>

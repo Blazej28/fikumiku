@@ -3,6 +3,7 @@ import { assistantTurn } from "@/lib/ai";
 import { defaultStyleFor } from "@/lib/styles";
 import { imageProviderReady } from "@/lib/config";
 import { setUsageMeta } from "@/lib/usage";
+import { fundsProblem } from "@/lib/billing";
 
 export const maxDuration = 60;
 
@@ -19,6 +20,10 @@ export const POST = withUser(async (req, { store }) => {
     .slice(-12);
   if (!history.length || history.at(-1).role !== "user") return fail("Brak wiadomości.");
 
+  const NO_FUNDS = "Ojej, skończyły mi się kredki. Poproś mamę, żeby je doładowała, a od razu narysuję!";
+  const isAdmin = () => store.isAdmin();
+  if ((await fundsProblem({ pages: 0 })) && !(await isAdmin())) return json({ reply: NO_FUNDS, noFunds: true });
+
   const turn = await assistantTurn(kid, history);
   if (turn.action !== "generate") return json({ reply: turn.reply });
 
@@ -31,6 +36,8 @@ export const POST = withUser(async (req, { store }) => {
   if (used >= kid.daily_limit) {
     return json({ reply: `Na dziś narysowałem już ${used} kolorowanek. Pokolorujmy te, które mamy, a jutro narysuję nowe!` });
   }
+
+  if ((await fundsProblem({ pages: 1 })) && !(await isAdmin())) return json({ reply: NO_FUNDS, noFunds: true });
 
   const style = defaultStyleFor(kid.age_group);
   const { pages } = await store.createProject(

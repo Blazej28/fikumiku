@@ -8,7 +8,7 @@ export default async function Projects({ searchParams }: { searchParams: Promise
   const sp = await searchParams;
   const store = await getStore(await requireUser());
   const [kids, all] = await Promise.all([store.listKids(), store.listProjects()]);
-  const tab = sp.zrodlo === "dzieci" ? "kid" : sp.zrodlo === "zdjecia" ? "mail" : "panel";
+  const tab = sp.zrodlo === "dzieci" ? "kid" : sp.zrodlo === "zdjecia" ? "mail" : sp.zrodlo === "booki" ? "book" : "panel";
   const inTab = all.filter((p) => p.source === tab);
   const list = sp.dziecko ? inTab.filter((p) => p.kid_id === sp.dziecko) : inTab;
 
@@ -16,12 +16,14 @@ export default async function Projects({ searchParams }: { searchParams: Promise
     { id: "panel", label: "Książeczki", href: "/panel/projekty", count: all.filter((p) => p.source === "panel").length },
     { id: "kid", label: "Od dzieci", href: "/panel/projekty?zrodlo=dzieci", count: all.filter((p) => p.source === "kid").length },
     { id: "mail", label: "Ze zdjęć", href: "/panel/projekty?zrodlo=zdjecia", count: all.filter((p) => p.source === "mail").length },
+    { id: "book", label: "Activity booki", href: "/panel/projekty?zrodlo=booki", count: all.filter((p) => p.source === "book").length },
   ];
-  const base = tab === "kid" ? "/panel/projekty?zrodlo=dzieci&" : tab === "mail" ? "/panel/projekty?zrodlo=zdjecia&" : "/panel/projekty?";
+  const base = tab === "kid" ? "/panel/projekty?zrodlo=dzieci&" : tab === "mail" ? "/panel/projekty?zrodlo=zdjecia&" : tab === "book" ? "/panel/projekty?zrodlo=booki&" : "/panel/projekty?";
 
   const empty = {
     panel: { title: "Tu będą Twoje książeczki", text: "Wymyśl temat, a Fiku narysuje całą książeczkę do druku." },
     kid: { title: "Dzieci jeszcze nic nie narysowały", text: "Włącz Tryb dziecka: dziecko mówi, a Fiku rysuje. Gotowe kolorowanki trafią tutaj.", href: "/dziecko", cta: "Tryb dziecka", icon: "mic" as const },
+    book: { title: "Jeszcze nie masz activity booków", text: "Łamigłówki, szlaczki i nauka pisania z polskimi literami, gotowe do druku.", href: "/panel/booki", cta: "Utwórz activity book", icon: "puzzle" as const },
     mail: { title: "Brak kolorowanek ze zdjęć", text: "Wgraj zdjęcie albo wyślij je mailem, a Fiku zamieni je w kontury do kolorowania.", href: "/panel/zdjecia", cta: "Wgraj zdjęcie", icon: "camera" as const },
   }[tab];
 
@@ -32,7 +34,10 @@ export default async function Projects({ searchParams }: { searchParams: Promise
           <p className="eyebrow">Biblioteka</p>
           <h1 className="mt-1 text-4xl font-semibold sm:text-[2.75rem]">Projekty</h1>
         </div>
-        <Link href="/panel/nowa" className="btn-primary px-6 py-3"><Icon name="plus" size={18} strokeWidth={2.4} /> Nowa kolorowanka</Link>
+        <div className="flex flex-wrap gap-2">
+          <Link href="/panel/booki" className="btn-soft px-5 py-3"><Icon name="puzzle" size={18} /> Activity book</Link>
+          <Link href="/panel/nowa" className="btn-primary px-6 py-3"><Icon name="plus" size={18} strokeWidth={2.4} /> Nowa kolorowanka</Link>
+        </div>
       </header>
 
       <div className="flex flex-wrap items-center gap-3">
@@ -48,9 +53,6 @@ export default async function Projects({ searchParams }: { searchParams: Promise
               <span className={`min-w-5 rounded-full px-1.5 text-center text-xs ${tab === t.id ? "bg-white/20" : "bg-cream-deep"}`}>{t.count}</span>
             </Link>
           ))}
-          <span className="flex shrink-0 items-center gap-2 px-4 py-2 text-sm font-bold text-muted/50" title="Wkrótce">
-            Activity booki <span className="rounded-full bg-sun/30 px-2 text-[0.7rem] text-ink/70">wkrótce</span>
-          </span>
         </nav>
       </div>
 

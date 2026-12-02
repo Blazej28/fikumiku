@@ -70,7 +70,7 @@ export class SupabaseStore implements Store {
     return check(
       await this.sb
         .from("fk_pages")
-        .insert(pages.map((pg) => ({ ...pg, project_id: projectId, user_id: this.userId, status: "pending" })))
+        .insert(pages.map((pg) => ({ ...pg, project_id: projectId, user_id: this.userId, status: pg.status ?? "pending" })))
         .select(),
     ) as Page[];
   }

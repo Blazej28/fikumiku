@@ -25,6 +25,8 @@ export function StatusBadge({ status }: { status: "done" | "working" | "error" |
 export default function ProjectCard({ p, kid }: { p: P; kid?: Kid }) {
   const style = getStyle(p.style_id);
   const status = p.cover ? "done" : "empty";
+  const isBook = p.source === "book";
+  const thumb = isBook ? `/api/books/${p.id}/svg?page=0&v=${encodeURIComponent(p.title + p.pageCount)}` : p.cover?.image_path ? `/api/files/${p.cover.image_path}?w=360` : null;
   const fmt = formatInfo(p.format);
   const wide = fmt.widthIn > fmt.heightIn;
   const sheet = wide ? { aspectRatio: `${fmt.widthIn} / ${fmt.heightIn}`, width: "74%" } : { aspectRatio: `${fmt.widthIn} / ${fmt.heightIn}`, height: "80%" };
@@ -38,9 +40,9 @@ export default function ProjectCard({ p, kid }: { p: P; kid?: Kid }) {
         {/* a little stack of pages behind the cover */}
         <span aria-hidden style={sheet} className={`absolute translate-x-2 rotate-[5deg] rounded-md bg-white/70 shadow-sm transition duration-500 group-hover:rotate-[8deg]`} />
         <span style={sheet} className={`relative overflow-hidden rounded-md bg-white shadow-[0_6px_16px_-6px_rgb(60_40_20/0.25)] ring-1 ring-black/5 transition duration-500 ease-[var(--ease-out-soft)] group-hover:-translate-y-1 group-hover:-rotate-1`}>
-          {p.cover?.image_path ? (
+          {thumb ? (
             // eslint-disable-next-line @next/next/no-img-element
-            <img src={`/api/files/${p.cover.image_path}?w=360`} alt="" loading="lazy" className="h-full w-full object-contain" />
+            <img src={thumb} alt="" loading="lazy" className="h-full w-full object-contain" />
           ) : (
             <span className="grid h-full w-full place-items-center text-muted/40">
               <Icon name="pencil" size={28} />
@@ -51,7 +53,11 @@ export default function ProjectCard({ p, kid }: { p: P; kid?: Kid }) {
       </Link>
       <div className="flex min-w-0 flex-1 flex-col px-2.5 pb-1.5 pt-3.5">
         <div className="flex flex-wrap items-center gap-1.5">
-          <span className="chip bg-grape-soft text-grape"><Icon name="palette" size={13} strokeWidth={2} /> {style.name}</span>
+          {isBook ? (
+            <span className="chip bg-mint-soft text-[#1a9c90]"><Icon name="puzzle" size={13} strokeWidth={2} /> Activity book</span>
+          ) : (
+            <span className="chip bg-grape-soft text-grape"><Icon name="palette" size={13} strokeWidth={2} /> {style.name}</span>
+          )}
           {kid && <span className="chip" style={{ background: kid.color + "2e" }}>{kid.avatar} {kid.name}</span>}
         </div>
         <Link href={`/panel/projekty/${p.id}`} className="mt-2.5 block truncate font-display text-lg font-semibold transition group-hover:text-grape">{p.title}</Link>

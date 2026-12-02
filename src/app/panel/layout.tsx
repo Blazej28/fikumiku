@@ -1,6 +1,7 @@
 import Link from "next/link";
 import Logo from "@/components/Logo";
 import PanelNav from "@/components/PanelNav";
+import CreditsBadge from "@/components/CreditsBadge";
 import Fiku from "@/components/Fiku";
 import Icon from "@/components/Icon";
 import { getStore, requireUser } from "@/lib/auth";
@@ -24,6 +25,7 @@ export default async function PanelLayout({ children }: { children: React.ReactN
           </div>
 
           <PanelNav isAdmin={isAdmin} />
+          <CreditsBadge isAdmin={isAdmin} />
 
           <div className="mt-auto hidden flex-col gap-4 md:flex">
             <Link
