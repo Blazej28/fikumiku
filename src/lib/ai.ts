@@ -193,7 +193,7 @@ function simpleAssistant(name: string, text: string): AssistantReply {
 
 /** Polish words with short crossword clues for an activity book on any theme. */
 export async function themeWords(theme: string, age: AgeGroup): Promise<{ word: string; clue: string }[]> {
-  if (!hasClaude()) return [];
+  if (!hasTextAI()) return [];
   try {
     const out = await ask(
       "słowa do łamigłówek",
