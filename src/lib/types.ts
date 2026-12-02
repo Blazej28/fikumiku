@@ -25,6 +25,7 @@ export interface ProjectOptions {
   border: number; // 0 = none, 1–5 thickness
   instructions: string; // applies to every page
   nameOnPage?: string; // child's name in bubble letters at the top of every page
+  story?: boolean; // a tale: each page.scene holds the story text printed under the picture
 }
 
 export interface Project {

@@ -152,3 +152,60 @@ function simpleAssistant(name: string, text: string): AssistantReply {
   }
   return { reply: `Super! Już rysuję: ${cleaned}.`, action: "generate", subject_pl: cleaned, subject_en: cleaned };
 }
+
+// ---------------------------------------------------------------- stories
+
+export interface Story {
+  title: string;
+  hero_en: string; // the main character, described the same way for every picture
+  pages: { text: string; scene_en: string }[];
+}
+
+/** Fiku writes a short tale; every page gets a few sentences and one picture to colour. */
+export async function writeStory(opts: { theme: string; count: number; age: AgeGroup; kidName?: string; starKid?: boolean }): Promise<Story> {
+  const { theme, count, age, kidName, starKid } = opts;
+  if (hasClaude()) {
+    try {
+      const out = await ask(
+        "bajka",
+        `Jesteś Fiku, autorem krótkich bajek na dobranoc z kolorowankami dla dzieci. Piszesz po polsku, ciepło, prosto i wesoło, z łagodnym zakończeniem. Bez przemocy i strachu. Każda strona to 2–3 krótkie zdania (najwyżej 280 znaków), które da się przeczytać na głos. Do każdej strony dajesz jedną prostą scenę do narysowania jako kolorowanka.`,
+        [
+          {
+            role: "user",
+            content: `Temat bajki: ${theme}
+Grupa wiekowa: ${AGE_GROUPS.find((a) => a.id === age)?.label}
+Liczba stron: ${count}
+${starKid && kidName ? `Bohaterem lub bohaterką bajki jest dziecko o imieniu ${kidName}.` : kidName ? `Bajka jest dla dziecka o imieniu ${kidName} (nie musi w niej występować).` : ""}
+
+Zwróć:
+- title: krótki polski tytuł bajki,
+- hero_en: English description of the main character's look (max 25 words), always the same so every picture matches,
+- pages: dokładnie ${count} stron; "text" to tekst bajki na stronie po polsku, "scene_en" to English scene for an image model (max 30 words, the main character visible, no text or letters).`,
+          },
+        ],
+        z.object({ title: z.string(), hero_en: z.string(), pages: z.array(z.object({ text: z.string(), scene_en: z.string() })) }),
+      );
+      if (out && out.pages.length) return { ...out, pages: out.pages.slice(0, count) };
+    } catch (e) {
+      console.error("writeStory", e);
+    }
+  }
+  // Without Claude: a simple template tale, so the feature still works in demo mode.
+  const hero = starKid && kidName ? kidName : "Mały bohater";
+  const beats = [
+    `Pewnego słonecznego dnia ${hero} wyrusza na wyprawę. Temat dnia: ${theme}.`,
+    `Po drodze spotyka nowego przyjaciela, który bardzo chce się bawić.`,
+    `Razem odkrywają coś niezwykłego i śmieją się do łez.`,
+    `Potem przychodzi mała przygoda, ale wspólnie dają sobie radę.`,
+    `Na koniec jedzą pyszny podwieczorek i patrzą na zachód słońca.`,
+    `Wieczorem ${hero} zasypia z uśmiechem, marząc o kolejnej przygodzie.`,
+  ];
+  return {
+    title: theme.slice(0, 60),
+    hero_en: "a cheerful small child with round face and short hair",
+    pages: Array.from({ length: count }, (_, i) => ({
+      text: beats[Math.min(i, beats.length - 1)],
+      scene_en: `${theme}, ${VARIATIONS[(i + 1) % VARIATIONS.length] || "outdoors"}`,
+    })),
+  };
+}

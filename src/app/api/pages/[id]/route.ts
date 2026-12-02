@@ -5,7 +5,7 @@ export const PATCH = withUser<{ id: string }>(async (req, { store }, { id }) => 
   const page = await store.getPage(id);
   if (!page) return fail("Nie ma takiej strony.", 404);
   const { scene } = await req.json();
-  const text = String(scene ?? "").trim().slice(0, 300);
+  const text = String(scene ?? "").trim().slice(0, 600);
   if (!text) return fail("Opisz, co ma być na stronie.");
   await store.updatePage(id, { scene: text, prompt_en: null });
   return json({ ok: true });

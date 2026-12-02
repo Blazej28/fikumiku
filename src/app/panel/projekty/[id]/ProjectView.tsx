@@ -255,12 +255,12 @@ export default function ProjectView({ project, initialPages, kid, autostart }: {
                   </div>
                 </>
               ) : (
-                <p className="line-clamp-3 text-sm">{p.scene}</p>
+                <p className={`text-sm ${project.options.story ? "" : "line-clamp-3"}`}>{p.scene}</p>
               )}
               {editing !== p.id && (
                 <div className="mt-auto flex flex-wrap gap-x-3 gap-y-1 pt-1 text-xs font-bold">
                   <button disabled={p.status === "generating"} onClick={() => runQueue([p.id])} className="text-grape disabled:opacity-40">↻ Jeszcze raz</button>
-                  <button onClick={() => { setEditing(p.id); setSceneDraft(p.scene); }} className="text-grape">✎ Zmień opis</button>
+                  <button onClick={() => { setEditing(p.id); setSceneDraft(p.scene); }} className="text-grape">{project.options.story ? "✎ Zmień tekst" : "✎ Zmień opis"}</button>
                   {p.image_path && <a href={`/api/files/${p.image_path}?download=1`} className="text-grape">PNG</a>}
                   <button onClick={() => deletePage(p)} className="text-muted">Usuń</button>
                 </div>

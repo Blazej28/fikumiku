@@ -7,6 +7,8 @@ import type { Kid, Page } from "@/lib/types";
 type Msg = { role: "user" | "assistant"; text: string };
 type Drawing = { pageId: string; image: string; title: string; named?: boolean };
 type Art = { id: string; image: string; title: string };
+type StoryPage = { id: string; text: string; image: string | null; failed?: boolean };
+type StoryState = { title: string; pages: StoryPage[]; index: number };
 
 // Minimal typing for the browser speech API (not in TS's DOM lib everywhere).
 type Recognition = {
@@ -59,6 +61,9 @@ export default function KidStudio({ kid, gallery: initialGallery, artworks }: { 
   const [typing, setTyping] = useState(false);
   const [text, setText] = useState("");
   const [canListen, setCanListen] = useState(true);
+  // Story mode: Fiku writes a short tale and draws a picture for every page.
+  const [awaitingStory, setAwaitingStory] = useState(false);
+  const [story, setStory] = useState<StoryState | null>(null);
   const recRef = useRef<Recognition | null>(null);
   const greeted = useRef(false);
 
@@ -109,9 +114,62 @@ export default function KidStudio({ kid, gallery: initialGallery, artworks }: { 
     }
   }, [current, kid.name, say]);
 
+  const readPage = useCallback((st: StoryState, index: number) => {
+    const pg = st.pages[index];
+    if (pg) say(pg.text);
+  }, [say]);
+
+  const startStory = useCallback(async (theme: string) => {
+    setAwaitingStory(false);
+    setCurrent(null);
+    setMood("thinking");
+    setBubble("Wymyślam bajkę…");
+    try {
+      const res = await fetch("/api/stories", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ theme, kid_id: kid.id, source: "kid" }) });
+      const data = await res.json();
+      if (!res.ok) return say(data.error ?? "Ojej, nie udało mi się wymyślić bajki.");
+      const st: StoryState = {
+        title: data.project.title,
+        index: 0,
+        pages: (data.pages as Page[]).sort((a, b) => a.position - b.position).map((p) => ({ id: p.id, text: p.scene, image: null })),
+      };
+      setStory(st);
+      say(`${st.title}. ${st.pages[0]?.text ?? ""}`, "drawing");
+      // Draw the pictures one after another; each shows up as soon as it is ready.
+      for (const pg of st.pages) {
+        try {
+          const r = await fetch(`/api/pages/${pg.id}/generate`, { method: "POST" });
+          const out: Page = await r.json();
+          const image = r.ok && out.status === "done" ? out.image_path : null;
+          setStory((cur) => cur && { ...cur, pages: cur.pages.map((x) => (x.id === pg.id ? { ...x, image, failed: !image } : x)) });
+        } catch {
+          setStory((cur) => cur && { ...cur, pages: cur.pages.map((x) => (x.id === pg.id ? { ...x, failed: true } : x)) });
+        }
+      }
+      setMood((m) => (m === "drawing" ? "happy" : m));
+    } catch {
+      say("Coś mi się poplątało. Spróbujmy jeszcze raz!");
+    }
+  }, [kid.id, say]);
+
+  function askForStory() {
+    setStory(null);
+    setCurrent(null);
+    setAwaitingStory(true);
+    say("Hura, bajka! Powiedz, o czym ma być. Na przykład o smoku albo o kotku w kosmosie.");
+  }
+
+  function turnPage(delta: number) {
+    if (!story) return;
+    const index = Math.max(0, Math.min(story.pages.length - 1, story.index + delta));
+    setStory({ ...story, index });
+    readPage(story, index);
+  }
+
   const send = useCallback(async (utterance: string) => {
     const t = utterance.trim();
     if (!t) return setMood("idle");
+    if (awaitingStory) return startStory(t);
     const next: Msg[] = [...history, { role: "user", text: t }];
     setHistory(next);
     setMood("thinking");
@@ -132,7 +190,7 @@ export default function KidStudio({ kid, gallery: initialGallery, artworks }: { 
     } catch {
       say("Coś mi się poplątało. Powiesz jeszcze raz?");
     }
-  }, [history, kid.id, say, drawPage]);
+  }, [history, kid.id, say, drawPage, awaitingStory, startStory]);
 
   function listen() {
     if (!greeted.current) greeted.current = true;
@@ -175,11 +233,45 @@ export default function KidStudio({ kid, gallery: initialGallery, artworks }: { 
     <main className="relative flex min-h-dvh flex-col overflow-hidden" style={{ background: `linear-gradient(180deg, ${kid.color}33 0%, #fff8ee 60%)` }}>
       <header className="flex items-center justify-between px-4 py-3 sm:px-6">
         <span className="flex items-center gap-2 rounded-full bg-paper px-4 py-2 text-xl font-black shadow">{kid.avatar} {kid.name}</span>
-        <Link href="/panel" className="rounded-full bg-paper/70 px-4 py-2 text-sm font-bold text-muted">Wyjdź</Link>
+        <div className="flex items-center gap-2">
+          <button onClick={askForStory} disabled={busy} className="rounded-full bg-grape px-4 py-2 text-base font-black text-white shadow disabled:opacity-50">📖 Bajka</button>
+          <Link href="/panel" className="rounded-full bg-paper/70 px-4 py-2 text-sm font-bold text-muted">Wyjdź</Link>
+        </div>
       </header>
 
       <section className="flex flex-1 flex-col items-center justify-center gap-6 px-4 pb-72 pt-2">
-        {current ? (
+        {story ? (
+          <div className="grid w-full max-w-2xl justify-items-center gap-3">
+            <p className="text-center text-2xl font-black">{story.title}</p>
+            {(() => {
+              const pg = story.pages[story.index];
+              return (
+                <>
+                  <div className="grid aspect-[210/297] h-[min(38dvh,460px)] place-items-center overflow-hidden rounded-[2rem] border-4 border-paper bg-white shadow-xl">
+                    {pg.image ? (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img src={`/api/files/${pg.image}?w=900`} alt="" className="h-full w-full object-contain p-3" />
+                    ) : pg.failed ? (
+                      <p className="p-4 text-center font-bold text-berry">Ten obrazek się nie udał.</p>
+                    ) : (
+                      <p className="text-xl font-black text-grape">Rysuję…</p>
+                    )}
+                  </div>
+                  <p className="rounded-3xl bg-paper/90 px-5 py-3 text-center text-lg font-bold shadow">{pg.text}</p>
+                  <div className="flex flex-wrap items-center justify-center gap-3">
+                    <button onClick={() => turnPage(-1)} disabled={story.index === 0} className="btn-soft text-lg">◀</button>
+                    <span className="font-black text-muted">{story.index + 1} / {story.pages.length}</span>
+                    <button onClick={() => turnPage(1)} disabled={story.index === story.pages.length - 1} className="btn-soft text-lg">▶</button>
+                    <button onClick={() => readPage(story, story.index)} className="btn-soft text-lg">🔊 Czytaj</button>
+                    {pg.image && <Link href={`/dziecko/${kid.id}/koloruj?strona=${pg.id}`} className="btn-primary text-lg">🖍️ Koloruj tutaj</Link>}
+                    {pg.image && <button onClick={() => printImage(`/api/files/${pg.image}`)} className="btn-soft text-lg">🖨️</button>}
+                    <button onClick={() => { setStory(null); setMood("idle"); }} className="text-sm font-bold text-muted underline">Zamknij bajkę</button>
+                  </div>
+                </>
+              );
+            })()}
+          </div>
+        ) : current ? (
           <div className="grid justify-items-center gap-4">
             <div className="overflow-hidden rounded-[2rem] border-4 border-paper bg-white shadow-xl">
               {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -204,7 +296,7 @@ export default function KidStudio({ kid, gallery: initialGallery, artworks }: { 
           </div>
         )}
 
-        {artworks.length > 0 && !busy && !current && (
+        {artworks.length > 0 && !busy && !current && !story && (
           <div className="w-full max-w-3xl">
             <p className="mb-2 text-center font-bold text-muted">Pokolorowane przeze mnie</p>
             <div className="flex gap-3 overflow-x-auto pb-2">
@@ -218,7 +310,7 @@ export default function KidStudio({ kid, gallery: initialGallery, artworks }: { 
           </div>
         )}
 
-        {gallery.length > 0 && !busy && !current && (
+        {gallery.length > 0 && !busy && !current && !story && (
           <div className="w-full max-w-3xl">
             <p className="mb-2 text-center font-bold text-muted">Moje kolorowanki</p>
             <div className="flex gap-3 overflow-x-auto pb-2">
