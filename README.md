@@ -61,3 +61,21 @@ pobiera z niego opłatę. Cena = prawdziwy koszt AI z licznika × kurs ÷ (1 −
 - Stripe: `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET` (webhook `/api/billing/webhook`, zdarzenia
   `checkout.session.completed` i `checkout.session.async_payment_succeeded`). BLIK i Przelewy24 włącza się w
   Stripe Dashboard → Settings → Payment methods. Wpłata trafia do piórnika dopiero po potwierdzeniu przez webhook.
+
+## Okazje i pakiety
+
+`/panel/pakiety`: kalendarz okazji (święta, Dzień Mamy, urodziny dzieci) i pakiety do nauki (alfabet, cyferki, angielski, kształty). Pakiet tylko wypełnia kreator (`/panel/nowa?pakiet=<id>`), dane są w `src/lib/packs.ts`.
+Pakiety edukacyjne mają `allowText`, więc model obrazów rysuje duże litery i cyfry do pokolorowania.
+
+Przypomnienia mailem: tabela `fk_reminders` (`supabase/reminders.sql`) i codzienny cron Vercela `/api/cron/reminders` (`vercel.json`, 6:00 UTC).
+Potrzebne zmienne: `CRON_SECRET` (dowolny długi ciąg), `SUPABASE_SERVICE_ROLE_KEY`, `RESEND_API_KEY`.
+
+## Galeria prac i album
+
+`/panel/galeria`: mama dodaje zdjęcia pokolorowanych stron (z telefonu), z podpisem, datą i dzieckiem. Przycisk „Album w PDF” składa A4 z okładką i jedną pracą na stronę za wybrany rok (`/api/gallery/album?year=2026&kid=<id>`).
+Tabela `fk_gallery` (`supabase/gallery.sql`), pliki w buckecie `fikumiku-obrazki` pod `<user id>/galeria/<id>.jpg`.
+
+## Druk i wysyłka (wkrótce)
+
+Na stronie projektu jest zapowiedź: „Wkrótce będzie można zamówić wydrukowaną książeczkę z dostawą do domu”. Przyszła cena = (druk Gelato netto × (1 + VAT) + wysyłka) ÷ (1 − marża), zaokrąglona w górę do złotówki.
+Superadmin ustawia marżę, koszty i włącza zamawianie w `/panel/admin/druk` (tabela `fk_print_settings`, `supabase/print.sql`). Samo zamawianie przez API Gelato jeszcze nie jest podłączone.

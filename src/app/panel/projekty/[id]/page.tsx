@@ -10,5 +10,15 @@ export default async function ProjectPage({ params, searchParams }: { params: Pr
   if (!project) notFound();
   const [pages, kids] = await Promise.all([store.listPages(id), store.listKids()]);
   if (project.source === "book" && project.options.book) return <BookView project={project} initialPages={pages} kid={kids.find((k) => k.id === project.kid_id)} />;
-  return <ProjectView project={project} initialPages={pages} kid={kids.find((k) => k.id === project.kid_id)} autostart={(await searchParams).start === "1"} />;
+  return (
+    <div className="grid gap-6">
+      <ProjectView project={project} initialPages={pages} kid={kids.find((k) => k.id === project.kid_id)} autostart={(await searchParams).start === "1"} />
+      <div className="card flex items-center gap-4 border-dashed p-5">
+        <span className="text-4xl">📦</span>
+        <p className="font-bold">
+          Wkrótce będzie można zamówić tę kolorowankę jako wydrukowaną książeczkę, z dostawą do domu.
+        </p>
+      </div>
+    </div>
+  );
 }

@@ -108,12 +108,14 @@ export async function planScenes(theme: string, count: number, age: AgeGroup, in
 }
 
 /** Translates one Polish page description into an English image prompt. */
-export async function sceneToEnglish(scene: string): Promise<string> {
+export async function sceneToEnglish(scene: string, allowText = false): Promise<string> {
   if (!hasTextAI()) return scene;
   try {
     const out = await ask(
       "tłumaczenie",
-      "Translate the coloring page scene into a short English description for an image model (max 30 words). Keep it wholesome. Never add text or letters to the scene.",
+      allowText
+        ? "Translate the coloring page scene into a short English description for an image model (max 30 words). Keep it wholesome. If the scene names a letter, number or word to learn, keep it exactly, in quotes, as big outlined characters; add no other text."
+        : "Translate the coloring page scene into a short English description for an image model (max 30 words). Keep it wholesome. Never add text or letters to the scene.",
       [{ role: "user", content: scene }],
       z.object({ en: z.string() }),
     );
@@ -193,7 +195,7 @@ function simpleAssistant(name: string, text: string): AssistantReply {
 
 /** Polish words with short crossword clues for an activity book on any theme. */
 export async function themeWords(theme: string, age: AgeGroup): Promise<{ word: string; clue: string }[]> {
-  if (!hasClaude()) return [];
+  if (!hasTextAI()) return [];
   try {
     const out = await ask(
       "słowa do łamigłówek",
