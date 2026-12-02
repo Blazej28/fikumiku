@@ -1,6 +1,7 @@
 "use client";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
+import Link from "next/link";
 import Fiku from "@/components/Fiku";
 import { getStyle } from "@/lib/styles";
 import { AGE_GROUPS, type Kid, type Page, type Project } from "@/lib/types";
@@ -24,8 +25,9 @@ export default function ProjectView({ project, initialPages, kid, autostart }: {
   const [mailing, setMailing] = useState(false);
   const [otherOpen, setOtherOpen] = useState(false);
   const [otherTo, setOtherTo] = useState("");
-  const [format, setFormat] = useState(project.format);
   const [turning, setTurning] = useState(false);
+  // Which pages are landscape: read from each drawing's own shape.
+  const [wide, setWide] = useState<Record<string, boolean>>({});
 
   async function emailPdf(to?: string) {
     setMailing(true);
@@ -51,20 +53,27 @@ export default function ProjectView({ project, initialPages, kid, autostart }: {
   const started = useRef(false);
   const noFunds = useRef(false);
   const style = getStyle(project.style_id);
-  const f = formatInfo(format);
-  const turnable = format === "a4" || format === "a4-poziomo";
+  const f = formatInfo(project.format);
+  const backHref = project.source === "kid" ? "/panel/projekty?zrodlo=dzieci" : project.source === "mail" ? "/panel/projekty?zrodlo=zdjecia" : "/panel/projekty";
+  const turnable = project.format === "a4" || project.format === "a4-poziomo";
+  const tall = Math.max(f.widthIn, f.heightIn);
+  const short = Math.min(f.widthIn, f.heightIn);
+  const aspect = (id: string) => (id in wide ? (wide[id] ? `${tall} / ${short}` : `${short} / ${tall}`) : `${f.widthIn} / ${f.heightIn}`);
 
-  async function turn(next: "a4" | "a4-poziomo") {
-    if (next === format || turning) return;
+  /** Turns one page between portrait and landscape (re-fits the drawing, no redraw). */
+  async function rotate(page: Page) {
+    if (turning) return;
     setTurning(true);
-    setNotice("Obracam strony…");
     try {
-      const res = await fetch(`/api/projects/${project.id}`, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ format: next }) });
-      const data: { pages?: Page[]; error?: string } = await res.json();
-      if (!res.ok) return setNotice(data.error ?? "Nie udało się obrócić stron.");
-      setFormat(next);
-      if (data.pages) setPages(data.pages);
-      setNotice("");
+      const res = await fetch(`/api/pages/${page.id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ orientation: wide[page.id] ? "pionowo" : "poziomo" }),
+      });
+      const data: { image_path?: string; error?: string } = await res.json();
+      if (!res.ok || !data.image_path) return setNotice(data.error ?? "Nie udało się obrócić strony.");
+      patchPage(page.id, { image_path: data.image_path });
+      setWide((w) => ({ ...w, [page.id]: !w[page.id] }));
     } finally {
       setTurning(false);
     }
@@ -173,6 +182,7 @@ export default function ProjectView({ project, initialPages, kid, autostart }: {
 
   return (
     <div className="grid gap-5">
+      <Link href={backHref} className="justify-self-start text-sm font-bold text-grape">← Wróć do projektów</Link>
       <div className="card grid gap-4 p-6">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div className="min-w-0 flex-1">
@@ -191,15 +201,6 @@ export default function ProjectView({ project, initialPages, kid, autostart }: {
           </div>
         </div>
         <div className="flex flex-wrap items-center gap-3 text-sm">
-          {turnable && (
-            <span className="flex items-center gap-1 rounded-full bg-cream p-1 font-bold" role="group" aria-label="Orientacja strony">
-              {(["a4", "a4-poziomo"] as const).map((id) => (
-                <button key={id} type="button" disabled={turning || running} onClick={() => turn(id)} className={`rounded-full px-3 py-1 ${format === id ? "bg-grape text-white" : "text-muted"}`}>
-                  {id === "a4" ? "▯ Pionowo" : "▭ Poziomo"}
-                </button>
-              ))}
-            </span>
-          )}
           <label className="flex items-center gap-2 rounded-full bg-cream px-3 py-1.5 font-bold"><input type="checkbox" className="accent-grape" checked={options.titlePage} onChange={() => toggle("titlePage")} /> Strona tytułowa</label>
           <label className="flex items-center gap-2 rounded-full bg-cream px-3 py-1.5 font-bold"><input type="checkbox" className="accent-grape" checked={options.blankBacks} onChange={() => toggle("blankBacks")} /> Co druga pusta</label>
           <label className="flex items-center gap-2 rounded-full bg-cream px-3 py-1.5 font-bold">Ramka
@@ -244,10 +245,19 @@ export default function ProjectView({ project, initialPages, kid, autostart }: {
       <div className="grid grid-cols-2 gap-4 md:grid-cols-3 xl:grid-cols-4">
         {pages.map((p, i) => (
           <div key={p.id} className="card flex flex-col overflow-hidden">
-            <div className="relative grid place-items-center border-b border-line bg-white" style={{ aspectRatio: `${f.widthIn} / ${f.heightIn}` }}>
+            <div className="relative grid place-items-center border-b border-line bg-white" style={{ aspectRatio: aspect(p.id) }}>
               {p.status === "done" && p.image_path ? (
                 // eslint-disable-next-line @next/next/no-img-element
-                <img src={`/api/files/${p.image_path}?w=480`} alt={p.scene} className="h-full w-full object-contain p-2" />
+                <img
+                  src={`/api/files/${p.image_path}?w=480`}
+                  alt={p.scene}
+                  className="h-full w-full object-contain p-2"
+                  onLoad={(e) => {
+                    const im = e.currentTarget;
+                    const isWide = im.naturalWidth > im.naturalHeight;
+                    setWide((w) => (w[p.id] === isWide ? w : { ...w, [p.id]: isWide }));
+                  }}
+                />
               ) : p.status === "generating" ? (
                 <Fiku mood="drawing" size={50} />
               ) : p.status === "error" ? (
@@ -274,6 +284,11 @@ export default function ProjectView({ project, initialPages, kid, autostart }: {
                 <div className="mt-auto flex flex-wrap gap-x-3 gap-y-1 pt-1 text-xs font-bold">
                   <button disabled={p.status === "generating"} onClick={() => runQueue([p.id])} className="text-grape disabled:opacity-40">↻ Jeszcze raz</button>
                   <button onClick={() => { setEditing(p.id); setSceneDraft(p.scene); }} className="text-grape">{project.options.story ? "✎ Zmień tekst" : "✎ Zmień opis"}</button>
+                  {turnable && p.status === "done" && p.image_path && (
+                    <button disabled={turning} onClick={() => rotate(p)} className="text-grape disabled:opacity-40" title="Zmień orientację tej strony">
+                      {wide[p.id] ? "▯ Pionowo" : "▭ Poziomo"}
+                    </button>
+                  )}
                   {p.image_path && <a href={`/api/files/${p.image_path}?download=1`} className="text-grape">PNG</a>}
                   <button onClick={() => deletePage(p)} className="text-muted">Usuń</button>
                 </div>

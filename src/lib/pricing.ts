@@ -22,6 +22,17 @@ type ImageUsage = {
 };
 
 /** OpenAI image models bill text input, image input (photo edits) and output at different rates. */
+// OpenAI text models: [input, cached input, output] USD per 1M tokens.
+const OPENAI_TEXT: Record<string, [number, number, number]> = {
+  "gpt-5.4-mini": [0.75, 0.075, 4.5],
+  "gpt-5.4-nano": [0.2, 0.02, 1.25],
+};
+
+export function openaiTextCost(model: string, input: number, cached: number, output: number): number {
+  const [pin, pcache, pout] = OPENAI_TEXT[model] ?? [num(process.env.OPENAI_TEXT_PRICE_IN, 0.75), num(process.env.OPENAI_TEXT_PRICE_CACHED, 0.075), num(process.env.OPENAI_TEXT_PRICE_OUT, 4.5)];
+  return ((input - cached) * pin + cached * pcache + output * pout) / 1e6;
+}
+
 export function openaiImageCost(usage: ImageUsage | undefined): number {
   if (!usage?.output_tokens) return num(process.env.OPENAI_IMAGE_PRICE_PER_IMAGE, 0.05);
   const pText = num(process.env.OPENAI_IMAGE_PRICE_IN, 5);

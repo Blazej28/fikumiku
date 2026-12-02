@@ -1,22 +1,34 @@
 import "server-only";
 import Anthropic from "@anthropic-ai/sdk";
 import { zodOutputFormat } from "@anthropic-ai/sdk/helpers/zod";
+import OpenAI from "openai";
+import { zodResponseFormat } from "openai/helpers/zod";
 import { z } from "zod";
-import { config, hasClaude } from "./config";
+import { config, hasTextAI, textProvider } from "./config";
 import { AGE_GROUPS, type AgeGroup } from "./types";
-import { claudeCost } from "./pricing";
+import { claudeCost, openaiTextCost } from "./pricing";
 import { trackUsage } from "./usage";
 
 let client: Anthropic | null = null;
 const claude = () => (client ??= new Anthropic());
+let oaClient: OpenAI | null = null;
+const openai = () => (oaClient ??= new OpenAI());
 
-async function ask<T extends z.ZodType>(purpose: string, system: string, messages: Anthropic.MessageParam[], schema: T): Promise<z.infer<T> | null> {
+// content is plain text, or (for a photo) the provider's own list of image + text parts.
+type Msg = { role: "user" | "assistant"; content: string | unknown[] };
+
+/** One structured answer from the configured text model (Claude or OpenAI). */
+async function ask<T extends z.ZodType>(purpose: string, system: string, messages: Msg[], schema: T): Promise<z.infer<T> | null> {
+  return textProvider() === "openai" ? askOpenAI(purpose, system, messages, schema) : askClaude(purpose, system, messages, schema);
+}
+
+async function askClaude<T extends z.ZodType>(purpose: string, system: string, messages: Msg[], schema: T): Promise<z.infer<T> | null> {
   const res = await claude().messages.parse({
     model: config.claudeModel,
     max_tokens: 4000,
     system,
     output_config: { effort: "low", format: zodOutputFormat(schema) },
-    messages,
+    messages: messages as Anthropic.MessageParam[],
   });
   const inTok = res.usage.input_tokens + (res.usage.cache_read_input_tokens ?? 0) + (res.usage.cache_creation_input_tokens ?? 0);
   await trackUsage({
@@ -30,6 +42,31 @@ async function ask<T extends z.ZodType>(purpose: string, system: string, message
   });
   if (res.stop_reason === "refusal") return null;
   return res.parsed_output ?? null;
+}
+
+async function askOpenAI<T extends z.ZodType>(purpose: string, system: string, messages: Msg[], schema: T): Promise<z.infer<T> | null> {
+  const model = config.openaiTextModel;
+  const res = await openai().chat.completions.parse({
+    model,
+    messages: [{ role: "system", content: system }, ...(messages as OpenAI.ChatCompletionMessageParam[])],
+    response_format: zodResponseFormat(schema, "answer"),
+    max_completion_tokens: 2000,
+  });
+  const input = res.usage?.prompt_tokens ?? 0;
+  const cached = res.usage?.prompt_tokens_details?.cached_tokens ?? 0;
+  const output = res.usage?.completion_tokens ?? 0;
+  await trackUsage({
+    kind: "text",
+    provider: "openai",
+    model,
+    purpose,
+    input_tokens: input,
+    output_tokens: output,
+    cost_usd: openaiTextCost(model, input, cached, output),
+  });
+  const msg = res.choices[0]?.message;
+  if (!msg || msg.refusal) return null;
+  return (msg.parsed as z.infer<T> | null) ?? null;
 }
 
 // ---------------------------------------------------------------- scenes
@@ -47,7 +84,7 @@ export interface Scene {
 
 /** Plans `count` different pages for a series about one theme. */
 export async function planScenes(theme: string, count: number, age: AgeGroup, instructions: string): Promise<Scene[]> {
-  if (hasClaude()) {
+  if (hasTextAI()) {
     try {
       const out = await ask(
         "plan",
@@ -73,7 +110,7 @@ export async function planScenes(theme: string, count: number, age: AgeGroup, in
 
 /** Translates one Polish page description into an English image prompt. */
 export async function sceneToEnglish(scene: string): Promise<string> {
-  if (!hasClaude()) return scene;
+  if (!hasTextAI()) return scene;
   try {
     const out = await ask(
       "tłumaczenie",
@@ -106,7 +143,7 @@ const AssistantSchema = z.object({
 
 export async function assistantTurn(kid: { name: string; age_group: AgeGroup }, history: { role: "user" | "assistant"; text: string }[]): Promise<AssistantReply> {
   const last = history.filter((m) => m.role === "user").at(-1)?.text.trim() ?? "";
-  if (!hasClaude()) return simpleAssistant(kid.name, last);
+  if (!hasTextAI()) return simpleAssistant(kid.name, last);
 
   const age = AGE_GROUPS.find((a) => a.id === kid.age_group)?.label ?? "";
   const system = `Jesteś Fiku – wesoły, mały ołówek-stworek z aplikacji Fikumiku. Rozmawiasz głosem z dzieckiem o imieniu ${kid.name} (grupa wiekowa: ${age}) i rysujesz dla niego kolorowanki.
@@ -164,7 +201,7 @@ export interface Story {
 /** Fiku writes a short tale; every page gets a few sentences and one picture to colour. */
 export async function writeStory(opts: { theme: string; count: number; age: AgeGroup; kidName?: string; starKid?: boolean }): Promise<Story> {
   const { theme, count, age, kidName, starKid } = opts;
-  if (hasClaude()) {
+  if (hasTextAI()) {
     try {
       const out = await ask(
         "bajka",
@@ -190,7 +227,7 @@ Zwróć:
       console.error("writeStory", e);
     }
   }
-  // Without Claude: a simple template tale, so the feature still works in demo mode.
+  // Without a text AI key: a simple template tale, so the feature still works in demo mode.
   const hero = starKid && kidName ? kidName : "Mały bohater";
   const beats = [
     `Pewnego słonecznego dnia ${hero} wyrusza na wyprawę. Temat dnia: ${theme}.`,
@@ -226,22 +263,20 @@ hero_pl: the same in simple Polish for the parent, max 20 words.`;
 
 /** Describes the child on a photo as a cartoon character. The photo is not stored anywhere. */
 export async function describeHeroPhoto(jpeg: Buffer): Promise<Hero | null> {
-  if (!hasClaude()) return null;
-  return ask("bohater ze zdjęcia", HERO_SYSTEM, [
-    {
-      role: "user",
-      content: [
-        { type: "image", source: { type: "base64", media_type: "image/jpeg", data: jpeg.toString("base64") } },
-        { type: "text", text: "Opisz to dziecko jako postać z kolorowanki. Jeśli na zdjęciu nie ma dziecka albo jest kilka osób, opisz najbardziej widoczne dziecko; jeśli nie ma żadnego, zwróć puste pola." },
-      ],
-    },
-  ], HeroSchema);
+  if (!hasTextAI()) return null;
+  const ask_ = "Opisz to dziecko jako postać z kolorowanki. Jeśli na zdjęciu jest kilka osób, opisz najbardziej widoczne dziecko; jeśli nie ma żadnego dziecka, zwróć puste pola.";
+  const b64 = jpeg.toString("base64");
+  const content =
+    textProvider() === "openai"
+      ? [{ type: "image_url", image_url: { url: `data:image/jpeg;base64,${b64}`, detail: "low" } }, { type: "text", text: ask_ }]
+      : [{ type: "image", source: { type: "base64", media_type: "image/jpeg", data: b64 } }, { type: "text", text: ask_ }];
+  return ask("bohater ze zdjęcia", HERO_SYSTEM, [{ role: "user", content }], HeroSchema);
 }
 
 /** The mom typed (or corrected) the description in Polish: make the English one for the image model. */
 export async function heroFromPolish(pl: string): Promise<Hero> {
   const text = pl.trim().slice(0, 300);
-  if (!hasClaude()) return { hero_en: `a cheerful cartoon child: ${text}`, hero_pl: text };
+  if (!hasTextAI()) return { hero_en: `a cheerful cartoon child: ${text}`, hero_pl: text };
   try {
     const out = await ask("bohater z opisu", HERO_SYSTEM, [{ role: "user", content: `Opis od rodzica: ${text}\nZachowaj hero_pl prawie bez zmian (popraw tylko literówki).` }], HeroSchema);
     if (out?.hero_en) return out;
@@ -257,7 +292,7 @@ export const heroInstruction = (hero: string) => `The main character in the pict
 
 /** Polish words with short crossword clues for an activity book on any theme. */
 export async function themeWords(theme: string, age: AgeGroup): Promise<{ word: string; clue: string }[]> {
-  if (!hasClaude()) return [];
+  if (!hasTextAI()) return [];
   try {
     const out = await ask(
       "słowa do łamigłówek",

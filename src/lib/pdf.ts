@@ -38,12 +38,13 @@ export async function buildPdf(project: Project, images: Buffer[], opts: { subti
   const fontBytes = await fs.readFile(path.join(process.cwd(), "assets/fonts/DejaVuSans-Bold.ttf"));
   const font = await doc.embedFont(fontBytes, { subset: true });
 
-  const border = (page: ReturnType<typeof doc.addPage>) => {
+  const borderOn = (page: ReturnType<typeof doc.addPage>, pw: number, ph: number) => {
     const t = project.options.border;
     if (!t) return;
     const inset = m - 8;
-    page.drawRectangle({ x: inset, y: inset, width: W - 2 * inset, height: H - 2 * inset, borderColor: rgb(0, 0, 0), borderWidth: t * 1.5 });
+    page.drawRectangle({ x: inset, y: inset, width: pw - 2 * inset, height: ph - 2 * inset, borderColor: rgb(0, 0, 0), borderWidth: t * 1.5 });
   };
+  const border = (page: ReturnType<typeof doc.addPage>) => borderOn(page, W, H);
 
   if (project.options.titlePage) {
     const page = doc.addPage([W, H]);
@@ -58,27 +59,30 @@ export async function buildPdf(project: Project, images: Buffer[], opts: { subti
   }
 
   for (const [i, img] of images.entries()) {
-    const page = doc.addPage([W, H]);
-    border(page);
     const png = await doc.embedPng(img);
-    const boxW = W - 2 * m;
+    // A landscape drawing gets a landscape sheet (and the other way round).
+    const wide = png.width > png.height;
+    const [PW, PH] = W === H ? [W, H] : wide ? [Math.max(W, H), Math.min(W, H)] : [Math.min(W, H), Math.max(W, H)];
+    const page = doc.addPage([PW, PH]);
+    borderOn(page, PW, PH);
+    const boxW = PW - 2 * m;
+    // A tale prints its text under the picture.
     const text = opts.texts?.[i]?.trim();
     const size = 15;
     const lineH = size * 1.4;
     const lines = text ? wrap(text, font, size, boxW) : [];
     const textH = lines.length ? lines.length * lineH + 16 : 0;
-    const boxH = H - 2 * m - textH;
+    const boxH = PH - 2 * m - textH;
     const scale = Math.min(boxW / png.width, boxH / png.height);
     const w = png.width * scale;
     const h = png.height * scale;
     if (lines.length) {
-      // Picture at the top, the story underneath.
-      page.drawImage(png, { x: (W - w) / 2, y: H - m - h, width: w, height: h });
-      lines.forEach((ln, j) => page.drawText(ln, { x: m, y: H - m - h - 16 - size - j * lineH, size, font, color: rgb(0.1, 0.1, 0.1) }));
+      page.drawImage(png, { x: (PW - w) / 2, y: PH - m - h, width: w, height: h });
+      lines.forEach((ln, j) => page.drawText(ln, { x: m, y: PH - m - h - 16 - size - j * lineH, size, font, color: rgb(0.1, 0.1, 0.1) }));
     } else {
-      page.drawImage(png, { x: (W - w) / 2, y: (H - h) / 2, width: w, height: h });
+      page.drawImage(png, { x: (PW - w) / 2, y: (PH - h) / 2, width: w, height: h });
     }
-    if (project.options.blankBacks) doc.addPage([W, H]);
+    if (project.options.blankBacks) doc.addPage([PW, PH]);
   }
 
   return doc.save();

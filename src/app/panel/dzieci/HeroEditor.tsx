@@ -67,7 +67,7 @@ export default function HeroEditor({ kid, onChange }: { kid: Kid; onChange: (her
         <label className="flex items-start gap-2">
           <input type="checkbox" className="mt-0.5 h-4 w-4 shrink-0 accent-grape" checked={consent} onChange={(e) => setConsent(e.target.checked)} />
           <span>
-            Jestem rodzicem lub opiekunem {kid.name} i zgadzam się na jednorazowe przetworzenie zdjęcia przez AI (Anthropic).
+            Jestem rodzicem lub opiekunem {kid.name} i zgadzam się na jednorazowe przetworzenie zdjęcia przez AI.
             <span className="text-muted"> Zdjęcie nie jest nigdzie zapisywane: Fiku zapamiętuje tylko krótki opis wyglądu (np. „krótkie kręcone włosy, okulary”), bez imienia i twarzy. Opis możesz zmienić albo usunąć w każdej chwili.</span>
           </span>
         </label>
