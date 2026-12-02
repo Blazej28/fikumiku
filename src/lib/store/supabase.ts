@@ -1,5 +1,5 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
-import type { Kid, Page, Project, Usage } from "../types";
+import type { Artwork, Kid, Page, Project, Usage } from "../types";
 import type { NewKid, NewPage, NewProject, NewUsage, Store } from "./types";
 
 // Production store. Row Level Security in supabase/schema.sql makes sure
@@ -89,6 +89,25 @@ export class SupabaseStore implements Store {
       .gte("created_at", since.toISOString());
     if (res.error) throw new Error(res.error.message);
     return res.count ?? 0;
+  }
+
+  async listArtworks(filter: { kidId?: string; limit?: number } = {}) {
+    let q = this.sb.from("fk_artworks").select("*").order("updated_at", { ascending: false });
+    if (filter.kidId) q = q.eq("kid_id", filter.kidId);
+    q = q.limit(filter.limit ?? 200);
+    return check(await q) as Artwork[];
+  }
+  async getArtwork(id: string) {
+    return check(await this.sb.from("fk_artworks").select("*").eq("id", id).maybeSingle()) as Artwork | null;
+  }
+  async createArtwork(a: Pick<Artwork, "kid_id" | "page_id" | "title" | "image_path">) {
+    return check(await this.sb.from("fk_artworks").insert({ ...a, user_id: this.userId }).select().single()) as Artwork;
+  }
+  async touchArtwork(id: string) {
+    check(await this.sb.from("fk_artworks").update({ updated_at: new Date().toISOString() }).eq("id", id));
+  }
+  async deleteArtwork(id: string) {
+    check(await this.sb.from("fk_artworks").delete().eq("id", id));
   }
 
   async putImage(path: string, data: Buffer) {

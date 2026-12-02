@@ -1,7 +1,7 @@
 import { promises as fs } from "fs";
 import path from "path";
 import { randomUUID } from "crypto";
-import type { Kid, Page, Project, Usage } from "../types";
+import type { Artwork, Kid, Page, Project, Usage } from "../types";
 import type { NewKid, NewPage, NewProject, NewUsage, Store } from "./types";
 
 // Development store: one JSON file + an images folder. Not for Vercel
@@ -21,6 +21,7 @@ interface Db {
   projects: Project[];
   pages: Page[];
   usage?: Usage[];
+  artworks?: Artwork[];
 }
 
 export const DATA_DIR = process.env.FIKUMIKU_DATA_DIR ?? path.join(process.cwd(), ".data");
@@ -87,6 +88,7 @@ export class LocalStore implements Store {
   deleteKid(id: string) {
     return withDb((db) => {
       db.kids = db.kids.filter((k) => !(k.id === id && k.user_id === this.userId));
+      db.artworks = (db.artworks ?? []).filter((a) => !(a.kid_id === id && a.user_id === this.userId));
       db.projects.forEach((p) => {
         if (p.kid_id === id && p.user_id === this.userId) p.kid_id = null;
       });
@@ -176,6 +178,36 @@ export class LocalStore implements Store {
       const ids = new Set(db.projects.filter((p) => p.kid_id === kidId && p.source === "kid").map((p) => p.id));
       return db.pages.filter((p) => ids.has(p.project_id) && p.created_at >= since.toISOString()).length;
     });
+  }
+
+  listArtworks(filter: { kidId?: string; limit?: number } = {}) {
+    return withDb((db) =>
+      (db.artworks ?? [])
+        .filter((a) => a.user_id === this.userId && (!filter.kidId || a.kid_id === filter.kidId))
+        .sort((a, b) => b.updated_at.localeCompare(a.updated_at))
+        .slice(0, filter.limit ?? 200),
+    );
+  }
+  getArtwork(id: string) {
+    return withDb((db) => (db.artworks ?? []).find((a) => a.id === id && a.user_id === this.userId) ?? null);
+  }
+  createArtwork(a: Pick<Artwork, "kid_id" | "page_id" | "title" | "image_path">) {
+    return withDb((db) => {
+      const art: Artwork = { ...a, id: randomUUID(), user_id: this.userId, created_at: now(), updated_at: now() };
+      (db.artworks ??= []).push(art);
+      return art;
+    }, true);
+  }
+  touchArtwork(id: string) {
+    return withDb((db) => {
+      const a = (db.artworks ?? []).find((x) => x.id === id && x.user_id === this.userId);
+      if (a) a.updated_at = now();
+    }, true);
+  }
+  deleteArtwork(id: string) {
+    return withDb((db) => {
+      db.artworks = (db.artworks ?? []).filter((a) => !(a.id === id && a.user_id === this.userId));
+    }, true);
   }
 
   async putImage(p: string, data: Buffer) {

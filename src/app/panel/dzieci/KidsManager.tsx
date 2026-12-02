@@ -39,7 +39,7 @@ export default function KidsManager({ initial }: { initial: Kid[] }) {
   }
 
   async function remove(kid: Kid) {
-    if (!window.confirm(`Usunąć profil ${kid.name}? Kolorowanki zostaną w projektach.`)) return;
+    if (!window.confirm(`Usunąć profil ${kid.name}? Kolorowanki zostaną w projektach, a prace pokolorowane na ekranie zostaną usunięte.`)) return;
     await fetch(`/api/kids/${kid.id}`, { method: "DELETE" });
     setKids(kids.filter((k) => k.id !== kid.id));
     router.refresh();

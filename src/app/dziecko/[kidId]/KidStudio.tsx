@@ -6,6 +6,7 @@ import type { Kid, Page } from "@/lib/types";
 
 type Msg = { role: "user" | "assistant"; text: string };
 type Drawing = { pageId: string; image: string; title: string };
+type Art = { id: string; image: string; title: string };
 
 // Minimal typing for the browser speech API (not in TS's DOM lib everywhere).
 type Recognition = {
@@ -47,7 +48,7 @@ function printImage(src: string) {
   w.document.close();
 }
 
-export default function KidStudio({ kid, gallery: initialGallery }: { kid: Kid; gallery: Drawing[] }) {
+export default function KidStudio({ kid, gallery: initialGallery, artworks }: { kid: Kid; gallery: Drawing[]; artworks: Art[] }) {
   const greeting = `Cześć ${kid.name}! Jestem Fiku. Co chcesz dziś pokolorować?`;
   const [mood, setMood] = useState<FikuMood>("idle");
   const [bubble, setBubble] = useState(greeting);
@@ -169,7 +170,8 @@ export default function KidStudio({ kid, gallery: initialGallery }: { kid: Kid; 
               <img src={`/api/files/${current.image}?w=900`} alt={current.title} className="aspect-[210/297] h-[min(46dvh,560px)] w-auto object-contain p-3" />
             </div>
             <div className="flex flex-wrap justify-center gap-3">
-              <button onClick={() => printImage(`/api/files/${current.image}`)} className="btn-primary text-lg">🖨️ Drukuj</button>
+              <Link href={`/dziecko/${kid.id}/koloruj?strona=${current.pageId}`} className="btn-primary text-lg">🖍️ Koloruj tutaj</Link>
+              <button onClick={() => printImage(`/api/files/${current.image}`)} className="btn-soft text-lg">🖨️ Drukuj</button>
               <a href={`/api/files/${current.image}?download=1`} className="btn-soft text-lg">⬇ Zapisz</a>
               <button onClick={() => drawPage(current.pageId, current.title)} className="btn-soft text-lg">↻ Inna wersja</button>
             </div>
@@ -182,6 +184,20 @@ export default function KidStudio({ kid, gallery: initialGallery }: { kid: Kid; 
           <div className="text-center">
             <p className="text-3xl font-black sm:text-5xl">Powiedz, co narysować!</p>
             <p className="mt-3 text-lg text-muted">Na przykład: „kotek na deskorolce” albo „smok, który piecze ciasto”</p>
+          </div>
+        )}
+
+        {artworks.length > 0 && !busy && !current && (
+          <div className="w-full max-w-3xl">
+            <p className="mb-2 text-center font-bold text-muted">Pokolorowane przeze mnie</p>
+            <div className="flex gap-3 overflow-x-auto pb-2">
+              {artworks.map((a) => (
+                <Link key={a.id} href={`/dziecko/${kid.id}/koloruj?praca=${a.id}`} className="h-28 w-20 shrink-0 overflow-hidden rounded-2xl border-2 border-paper bg-white shadow">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src={`/api/files/${a.image}&w=200`} alt={a.title} className="h-full w-full object-contain" />
+                </Link>
+              ))}
+            </div>
           </div>
         )}
 

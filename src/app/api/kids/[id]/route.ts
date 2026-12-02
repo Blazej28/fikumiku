@@ -1,5 +1,6 @@
 import { withUser, json } from "@/lib/api";
 import { AGE_GROUPS } from "@/lib/types";
+import { linePathOf } from "@/lib/coloring/paths";
 
 export const PATCH = withUser<{ id: string }>(async (req, { store }, { id }) => {
   const b = await req.json();
@@ -14,6 +15,9 @@ export const PATCH = withUser<{ id: string }>(async (req, { store }, { id }) => 
 });
 
 export const DELETE = withUser<{ id: string }>(async (_req, { store }, { id }) => {
+  // The child's coloured pictures go with the profile (rows cascade, files we remove here).
+  const arts = await store.listArtworks({ kidId: id, limit: 1000 });
+  await store.deleteImages(arts.flatMap((a) => [a.image_path, linePathOf(a.image_path)])).catch(() => undefined);
   await store.deleteKid(id);
   return json({ ok: true });
 });

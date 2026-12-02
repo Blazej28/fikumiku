@@ -11,5 +11,10 @@ export default async function KidPage({ params }: { params: Promise<{ kidId: str
   const gallery = projects
     .filter((p) => p.source === "kid" && p.cover?.image_path)
     .map((p) => ({ pageId: p.cover!.id, image: p.cover!.image_path!, title: p.title }));
-  return <KidStudio kid={kid} gallery={gallery} />;
+  const artworks = (await store.listArtworks({ kidId, limit: 30 })).map((a) => ({
+    id: a.id,
+    image: `${a.image_path}?v=${encodeURIComponent(a.updated_at)}`,
+    title: a.title,
+  }));
+  return <KidStudio kid={kid} gallery={gallery} artworks={artworks} />;
 }

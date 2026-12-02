@@ -8,6 +8,7 @@ const ITEMS = [
   { href: "/panel/zdjecia", label: "Z Twoich zdjęć", icon: "📸" },
   { href: "/panel/projekty", label: "Projekty", icon: "📚" },
   { href: "/panel/dzieci", label: "Dzieci", icon: "🧒" },
+  { href: "/panel/galeria", label: "Galeria prac", icon: "🖼️" },
   { href: "/panel/style", label: "Style", icon: "🎨" },
   { href: "/panel/ustawienia", label: "Ustawienia", icon: "⚙️" },
 ];

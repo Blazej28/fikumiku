@@ -54,6 +54,18 @@ export interface Page {
   updated_at: string;
 }
 
+/** A page the child coloured on screen (finger / mouse), kept in their gallery. */
+export interface Artwork {
+  id: string;
+  user_id: string;
+  kid_id: string;
+  page_id: string | null;
+  title: string;
+  image_path: string;
+  created_at: string;
+  updated_at: string;
+}
+
 export const AGE_GROUPS: { id: AgeGroup; label: string; hint: string }[] = [
   { id: "maluch", label: "Maluchy 1–3", hint: "bardzo grube linie, 1–3 duże kształty" },
   { id: "przedszkolak", label: "Przedszkolaki 3–5", hint: "grube linie, mało detali" },
