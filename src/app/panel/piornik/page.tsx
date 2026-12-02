@@ -4,6 +4,7 @@ import { stripeReady } from "@/lib/stripe";
 import { supabaseServer } from "@/lib/supabase/server";
 import TopUp from "./TopUp";
 import { Referral, Vouchers } from "./Gifts";
+import Plan from "./Plan";
 
 export const metadata = { title: "Piórnik" };
 export const dynamic = "force-dynamic";
@@ -24,9 +25,9 @@ function Stat({ label, value, strong = false }: { label: string; value: number; 
   );
 }
 
-export default async function Pencilcase({ searchParams }: { searchParams: Promise<{ wplata?: string; bon?: string; kod?: string }> }) {
+export default async function Pencilcase({ searchParams }: { searchParams: Promise<{ wplata?: string; bon?: string; kod?: string; abonament?: string }> }) {
   const user = await requireUser();
-  const { wplata, bon, kod } = await searchParams;
+  const { wplata, bon, kod, abonament } = await searchParams;
   const settings = await getSettings();
 
   if (!billingAvailable() || !settings.enabled) {
@@ -46,9 +47,10 @@ export default async function Pencilcase({ searchParams }: { searchParams: Promi
   ]);
   const history = (data ?? []) as WalletTx[];
   // Gifts: tables from referrals-vouchers.sql (empty lists until it is run).
-  const [{ data: bought }, { count: rewarded }] = await Promise.all([
+  const [{ data: bought }, { count: rewarded }, { data: subscription }] = await Promise.all([
     sb.from("fk_vouchers").select("code, amount_pln, recipient_email, status, created_at").eq("buyer_id", user.id).order("created_at", { ascending: false }).limit(20),
     sb.from("fk_referrals").select("referred_id", { count: "exact", head: true }).eq("referrer_id", user.id).not("rewarded_at", "is", null),
+    sb.from("fk_subscriptions").select("status, cancel_at_period_end, current_period_end, pages, price_pln").eq("user_id", user.id).maybeSingle(),
   ]);
   const site = process.env.NEXT_PUBLIC_SITE_URL ?? "https://fikumiku.studio";
   const prepaid = settings.blocking && !wallet?.free;
@@ -60,6 +62,7 @@ export default async function Pencilcase({ searchParams }: { searchParams: Promi
       {wplata === "ok" && (
         <p className="rounded-2xl bg-mint-soft px-4 py-3 font-bold">Dziękujemy! Kredki pojawią się w piórniku za chwilę (przy przelewie do kilku minut). Odśwież stronę.</p>
       )}
+      {abonament === "ok" && <p className="rounded-2xl bg-mint-soft px-4 py-3 font-bold">Dziękujemy! Abonament jest aktywny, a kredki pojawią się w piórniku za chwilę.</p>}
       {bon === "kupiony" && <p className="rounded-2xl bg-mint-soft px-4 py-3 font-bold">Dziękujemy! Bon poleci mailem do obdarowanej osoby, gdy płatność się potwierdzi.</p>}
       {wplata === "anulowana" && <p className="rounded-2xl bg-sun/30 px-4 py-3">Płatność anulowana, nic nie pobraliśmy.</p>}
 
@@ -84,7 +87,7 @@ export default async function Pencilcase({ searchParams }: { searchParams: Promi
         <p className="text-sm font-bold text-muted">Jak to działa</p>
         <p className="mt-1 text-xl font-black">1 kredka = 1 zł</p>
         <p className="text-sm text-muted">
-          Kolorowanka zużywa ok. {kredki(pagePrice(settings))}, a rozmowa z Fiku tylko okruszki kredki. Bez abonamentu: liczy się tylko to, co narysujecie.
+          Kolorowanka zużywa ok. {kredki(pagePrice(settings))}, a rozmowa z Fiku tylko okruszki kredki. {settings.sub_enabled ? "Płacisz kredkami za to, co narysujecie, albo wybierasz abonament." : "Bez abonamentu: liczy się tylko to, co narysujecie."}
         </p>
       </div>
 
@@ -95,6 +98,9 @@ export default async function Pencilcase({ searchParams }: { searchParams: Promi
         </div>
       )}
 
+      {settings.sub_enabled && !wallet?.free && (
+        <Plan price={settings.sub_price_pln} pages={settings.sub_pages} worth={settings.sub_pages * pagePrice(settings)} sub={subscription ?? null} ready={stripeReady()} />
+      )}
       {settings.referral_bonus_pln > 0 && <Referral link={`${site}/logowanie?tryb=rejestracja&polecenie=${user.id}`} bonus={settings.referral_bonus_pln} rewarded={rewarded ?? 0} />}
       <Vouchers canBuy={stripeReady()} bought={(bought ?? []) as never} initialCode={(kod ?? "").slice(0, 20)} />
 

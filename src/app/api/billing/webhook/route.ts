@@ -1,6 +1,7 @@
 import type Stripe from "stripe";
 import { adminReady, supabaseAdmin } from "@/lib/supabase/admin";
 import { stripe, stripeReady } from "@/lib/stripe";
+import { getSettings, pagePrice } from "@/lib/billing";
 import { mailReady, sendMail, voucherMailHtml, voucherSentHtml } from "@/lib/mail";
 
 const SITE = process.env.NEXT_PUBLIC_SITE_URL ?? "https://fikumiku.studio";
@@ -17,6 +18,45 @@ async function rewardReferral(userId: string) {
   } catch (e) {
     console.error("referral", e);
   }
+}
+
+/** Keeps fk_subscriptions in step with Stripe. */
+async function saveSubscription(sub: Stripe.Subscription, userId?: string) {
+  const uid = userId ?? sub.metadata?.user_id;
+  if (!uid) return;
+  const end = sub.items?.data?.[0]?.current_period_end;
+  const { error } = await supabaseAdmin().from("fk_subscriptions").upsert({
+    user_id: uid,
+    stripe_subscription: sub.id,
+    stripe_customer: typeof sub.customer === "string" ? sub.customer : sub.customer?.id,
+    status: sub.status,
+    cancel_at_period_end: sub.cancel_at_period_end,
+    current_period_end: end ? new Date(end * 1000).toISOString() : null,
+    price_pln: sub.metadata?.price_pln ? Number(sub.metadata.price_pln) : null,
+    pages: sub.metadata?.pages ? Number(sub.metadata.pages) : null,
+    updated_at: new Date().toISOString(),
+  }, { onConflict: "user_id" });
+  if (error) console.error("subscription save", error.message);
+}
+
+/** Each paid monthly invoice adds N coloring pages (at today's price) to the wallet, once per invoice. */
+async function subscriptionInvoicePaid(inv: Stripe.Invoice): Promise<boolean> {
+  const details = inv.parent?.subscription_details;
+  const uid = details?.metadata?.user_id;
+  if (!details || !uid || inv.currency !== "pln" || !inv.amount_paid) return true;
+  const sb = supabaseAdmin();
+  const settings = await getSettings(sb);
+  const pages = Number(details.metadata?.pages) || settings.sub_pages;
+  const amount = Math.round(pages * pagePrice(settings) * 100) / 100;
+  const { error } = await sb.rpc("fk_wallet_credit", { uid, amount, ref_: inv.id, note_: `Abonament: ${pages} kolorowanek` });
+  if (error) {
+    console.error("subscription credit", error);
+    return false;
+  }
+  await rewardReferral(uid);
+  const subId = typeof details.subscription === "string" ? details.subscription : details.subscription?.id;
+  if (subId) await saveSubscription(await stripe().subscriptions.retrieve(subId), uid);
+  return true;
 }
 
 /** A paid gift voucher: mark it paid (once) and e-mail the code. */
@@ -78,6 +118,19 @@ export async function POST(req: Request) {
     if (s.payment_status === "paid" && s.metadata?.kind === "voucher" && s.metadata?.code) {
       if (!(await voucherPaid(s))) return new Response("Błąd zapisu.", { status: 500 });
     }
+  }
+  if (event.type === "checkout.session.completed") {
+    const s = event.data.object as Stripe.Checkout.Session;
+    const subId = typeof s.subscription === "string" ? s.subscription : s.subscription?.id;
+    if (s.mode === "subscription" && subId && s.metadata?.user_id) {
+      await saveSubscription(await stripe().subscriptions.retrieve(subId), s.metadata.user_id);
+    }
+  }
+  if (event.type === "invoice.paid") {
+    if (!(await subscriptionInvoicePaid(event.data.object as Stripe.Invoice))) return new Response("Błąd zapisu.", { status: 500 });
+  }
+  if (event.type === "customer.subscription.updated" || event.type === "customer.subscription.deleted") {
+    await saveSubscription(event.data.object as Stripe.Subscription);
   }
   return new Response("ok");
 }

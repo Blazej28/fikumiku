@@ -29,18 +29,55 @@ function getRecognition(): Recognition | null {
   return C ? new C() : null;
 }
 
-function speak(text: string, onEnd: () => void) {
+// Fiku's warm voice comes from the server (OpenAI); the browser voice is the fallback.
+let playing: HTMLAudioElement | null = null;
+let speakId = 0;
+
+function stopSpeaking() {
+  speakId++;
+  playing?.pause();
+  playing = null;
+  if (typeof window !== "undefined") window.speechSynthesis?.cancel();
+}
+
+function browserSpeak(text: string, onEnd: () => void) {
   if (typeof window === "undefined" || !window.speechSynthesis) return onEnd();
-  window.speechSynthesis.cancel();
   const u = new SpeechSynthesisUtterance(text);
   u.lang = "pl-PL";
-  u.rate = 1;
+  u.rate = 0.95;
   u.pitch = 1.25;
   const voice = window.speechSynthesis.getVoices().find((v) => v.lang.startsWith("pl"));
   if (voice) u.voice = voice;
   u.onend = onEnd;
   u.onerror = onEnd;
   window.speechSynthesis.speak(u);
+}
+
+async function speak(text: string, onEnd: () => void, kidId?: string) {
+  stopSpeaking();
+  const id = speakId;
+  try {
+    const res = await fetch("/api/tts", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ text, kid_id: kidId }) });
+    if (id !== speakId) return;
+    if (res.status === 200) {
+      const url = URL.createObjectURL(await res.blob());
+      if (id !== speakId) return URL.revokeObjectURL(url);
+      const audio = new Audio(url);
+      playing = audio;
+      const done = () => {
+        URL.revokeObjectURL(url);
+        if (playing === audio) playing = null;
+        onEnd();
+      };
+      audio.onended = done;
+      audio.onerror = done;
+      await audio.play();
+      return;
+    }
+  } catch {
+    if (id !== speakId) return;
+  }
+  browserSpeak(text, onEnd);
 }
 
 function printImage(src: string) {
@@ -71,14 +108,14 @@ export default function KidStudio({ kid, gallery: initialGallery, artworks }: { 
   useEffect(() => {
     setCanListen(Boolean(getRecognition()));
     window.speechSynthesis?.getVoices();
-    return () => window.speechSynthesis?.cancel();
+    return () => stopSpeaking();
   }, []);
 
   const say = useCallback((t: string, after: FikuMood = "idle") => {
     setBubble(t);
     setMood("talking");
-    speak(t, () => setMood(after));
-  }, []);
+    speak(t, () => setMood(after), kid.id);
+  }, [kid.id]);
 
   const drawPage = useCallback(async (pageId: string, title: string) => {
     setMood("drawing");
@@ -187,7 +224,7 @@ export default function KidStudio({ kid, gallery: initialGallery, artworks }: { 
       if (data.pageId) {
         setBubble(reply);
         setMood("talking");
-        speak(reply, () => {});
+        speak(reply, () => {}, kid.id);
         drawPage(data.pageId, t);
       } else {
         say(reply);
@@ -199,7 +236,7 @@ export default function KidStudio({ kid, gallery: initialGallery, artworks }: { 
 
   function listen() {
     if (!greeted.current) greeted.current = true;
-    window.speechSynthesis?.cancel();
+    stopSpeaking();
     if (mood === "listening") return recRef.current?.stop();
     const rec = getRecognition();
     if (!rec) return setTyping(true);

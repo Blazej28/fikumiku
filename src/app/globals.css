@@ -2,6 +2,10 @@
 @import "@fontsource-variable/nunito";
 @import "@fontsource-variable/fraunces/full.css";
 
+/* Desktop screens that are short (most laptops): the sidebar gets denser so it fits without scrolling. */
+@custom-variant short (@media (min-width: 48rem) and (max-height: 820px));
+@custom-variant tiny (@media (min-width: 48rem) and (max-height: 700px));
+
 @theme {
   --font-sans: "Nunito Variable", "Nunito", ui-rounded, system-ui, sans-serif;
   --font-display: "Fraunces Variable", "Fraunces", ui-serif, Georgia, serif;
