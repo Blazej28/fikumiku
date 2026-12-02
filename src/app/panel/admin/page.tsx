@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { getStore, requireUser } from "@/lib/auth";
 import { config } from "@/lib/config";
 import type { Usage } from "@/lib/types";
+import InviteForm from "./InviteForm";
 
 export const metadata = { title: "Superadmin – koszty" };
 export const dynamic = "force-dynamic";
@@ -114,6 +115,8 @@ export default async function Admin({ searchParams }: { searchParams: Promise<{ 
           )}
         </div>
       </div>
+
+      <InviteForm />
 
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         {isCurrent && <Stat label="Dzisiaj" value={usd(sum(todayRows))} sub={pln(sum(todayRows))} />}
