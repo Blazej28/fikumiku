@@ -58,6 +58,7 @@ export default function ProjectCard({ p, kid }: { p: P; kid?: Kid }) {
           ) : (
             <span className="chip bg-grape-soft text-grape"><Icon name="palette" size={13} strokeWidth={2} /> {style.name}</span>
           )}
+          {p.options?.demo && <span className="chip bg-sun/25 text-ink" title="Przykład na start. Możesz go usunąć.">Przykład</span>}
           {kid && <span className="chip" style={{ background: kid.color + "2e" }}>{kid.avatar} {kid.name}</span>}
         </div>
         <Link href={`/panel/projekty/${p.id}`} className="mt-2.5 block truncate font-display text-lg font-semibold transition group-hover:text-grape">{p.title}</Link>
