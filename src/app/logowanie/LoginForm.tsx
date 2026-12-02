@@ -5,6 +5,12 @@ import { supabaseBrowser } from "@/lib/supabase/client";
 
 const SUPABASE = Boolean(process.env.NEXT_PUBLIC_SUPABASE_URL);
 
+// "Mama poleca mamę": /logowanie?polecenie=<id of the mom who shared the link>.
+function referral(): { referred_by?: string } {
+  const id = new URLSearchParams(location.search).get("polecenie") ?? "";
+  return /^[0-9a-f-]{36}$/i.test(id) ? { referred_by: id } : {};
+}
+
 export default function LoginForm() {
   const router = useRouter();
   const params = useSearchParams();
@@ -28,7 +34,7 @@ export default function LoginForm() {
           const { data, error } = await sb.auth.signUp({
             email,
             password,
-            options: { data: { name }, emailRedirectTo: `${location.origin}/auth/callback` },
+            options: { data: { name, ...referral() }, emailRedirectTo: `${location.origin}/auth/callback` },
           });
           if (error) throw error;
           if (!data.session) {
@@ -66,6 +72,9 @@ export default function LoginForm() {
 
   return (
     <div className="card p-6 sm:p-8">
+      {params.get("polecenie") && (
+        <p className="mb-4 rounded-2xl bg-mint-soft px-4 py-3 text-sm font-bold">🎁 Znajoma poleciła Ci Fikumiku. Po pierwszym doładowaniu piórnika obie dostaniecie bonus.</p>
+      )}
       <div className="mb-6 grid grid-cols-2 rounded-full bg-cream p-1 font-bold">
         {["Logowanie", "Nowe konto"].map((label, i) => (
           <button

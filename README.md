@@ -79,3 +79,9 @@ Tabela `fk_gallery` (`supabase/gallery.sql`), pliki w buckecie `fikumiku-obrazki
 
 Na stronie projektu jest zapowiedź: „Wkrótce będzie można zamówić wydrukowaną książeczkę z dostawą do domu”. Przyszła cena = (druk Gelato netto × (1 + VAT) + wysyłka) ÷ (1 − marża), zaokrąglona w górę do złotówki.
 Superadmin ustawia marżę, koszty i włącza zamawianie w `/panel/admin/druk` (tabela `fk_print_settings`, `supabase/print.sql`). Samo zamawianie przez API Gelato jeszcze nie jest podłączone.
+
+## Polecenia i bony prezentowe
+
+- **Polecenia**: w Portfelu mama ma swój link (`/logowanie?tryb=rejestracja&polecenie=<id>`). Zaproszenie mailem z pulpitu działa tak samo. Gdy polecona mama pierwszy raz opłaci doładowanie, webhook Stripe daje obu po `referral_bonus_pln` (domyślnie 5 zł, ustawienie w Płatnościach). Tabela `fk_referrals`.
+- **Bony**: mama kupuje bon (20/50/100 zł) przez Stripe Checkout, webhook oznacza go jako opłacony i wysyła kod `FIKU-XXXX-XXXX` mailem do obdarowanej. Ta wpisuje kod w Portfelu i kwota trafia do jej portfela (bez terminu ważności). Tabela `fk_vouchers`.
+- Schemat: `supabase/referrals-vouchers.sql` (po `billing.sql`).

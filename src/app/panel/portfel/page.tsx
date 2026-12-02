@@ -1,7 +1,9 @@
 import { redirect } from "next/navigation";
 
-// Old address (the wallet is now called "Piórnik").
-export default async function OldWallet({ searchParams }: { searchParams: Promise<{ wplata?: string }> }) {
-  const { wplata } = await searchParams;
-  redirect(wplata ? `/panel/piornik?wplata=${encodeURIComponent(wplata)}` : "/panel/piornik");
+// Old address (the wallet is now called "Piórnik"); keeps ?wplata, ?bon and ?kod.
+export default async function OldWallet({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
+  const sp = await searchParams;
+  const q = new URLSearchParams();
+  for (const k of ["wplata", "bon", "kod"]) if (sp[k]) q.set(k, sp[k]!);
+  redirect(q.size ? `/panel/piornik?${q}` : "/panel/piornik");
 }

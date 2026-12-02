@@ -106,3 +106,19 @@ export function reminderHtml(name: string, opts: { occasion: string; emoji: stri
     <p style="margin:0 0 16px"><a href="${esc(opts.link)}" style="display:inline-block;background:#ff8a3d;color:#fff;font-weight:bold;text-decoration:none;padding:12px 20px;border-radius:999px">Zrób kolorowanki</a></p>
     <p style="font-size:13px;line-height:1.5;color:#6f6787;margin:0">Przypomnienia wyłączysz w panelu, w zakładce Okazje i pakiety.</p>`);
 }
+
+/** Gift voucher for another mom (or family): the code adds money to her wallet. */
+export function voucherMailHtml(opts: { from: string; name: string; amount: number; code: string; message: string; link: string }) {
+  return frame(`<h1 style="font-size:22px;margin:0 0 12px">${opts.name ? `Cześć ${esc(opts.name)}! ` : ""}${esc(opts.from)} podarował(a) Ci bon do Fikumiku 🎁</h1>
+    ${opts.message ? `<p style="font-size:16px;line-height:1.5;margin:0 0 16px;padding:12px 16px;background:#fff8ee;border-radius:12px">„${esc(opts.message)}”</p>` : ""}
+    <p style="font-size:16px;line-height:1.5;margin:0 0 12px">Bon na <b>${opts.amount} zł</b> do wydania na kolorowanki rysowane przez Fiku: z wyobraźni dziecka, ze zdjęć, na święta i do nauki.</p>
+    <p style="font-size:26px;font-weight:bold;letter-spacing:2px;margin:0 0 16px;text-align:center;padding:14px;border:2px dashed #7c4dff;border-radius:14px">${esc(opts.code)}</p>
+    <p style="margin:0 0 16px"><a href="${esc(opts.link)}" style="display:inline-block;background:#ff8a3d;color:#fff;font-weight:bold;text-decoration:none;padding:12px 20px;border-radius:999px">Odbierz bon</a></p>
+    <p style="font-size:14px;line-height:1.5;color:#6f6787;margin:0">Załóż konto (albo zaloguj się), wejdź w Piórnik i wpisz kod. Bon nie ma terminu ważności.</p>`);
+}
+
+/** Receipt for the mom who bought a voucher. */
+export function voucherSentHtml(name: string, opts: { amount: number; to: string; code: string }) {
+  return frame(`<h1 style="font-size:22px;margin:0 0 12px">Dziękujemy, ${esc(name)}!</h1>
+    <p style="font-size:16px;line-height:1.5;margin:0 0 12px">Bon na <b>${opts.amount} zł</b> poleciał na adres <b>${esc(opts.to)}</b>. Kod bonu: <b>${esc(opts.code)}</b> (na wypadek, gdyby mail nie dotarł, możesz go przekazać sama).</p>`);
+}

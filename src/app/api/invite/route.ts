@@ -20,7 +20,7 @@ export const POST = withUser(async (req, { user, store }) => {
   const origin = process.env.NEXT_PUBLIC_SITE_URL ?? new URL(req.url).origin;
   const { error } = await supabaseAdmin().auth.admin.inviteUserByEmail(email, {
     redirectTo: `${origin}/auth/confirm?next=/panel/haslo`,
-    data: { ...(name ? { name } : {}), invited_by: user.name },
+    data: { ...(name ? { name } : {}), invited_by: user.name, referred_by: user.id },
   });
   if (error) {
     if (/already/i.test(error.message)) return fail("Ten e-mail ma już konto w Fikumiku.");
