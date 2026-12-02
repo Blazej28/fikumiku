@@ -1,0 +1,139 @@
+import "server-only";
+import Anthropic from "@anthropic-ai/sdk";
+import { zodOutputFormat } from "@anthropic-ai/sdk/helpers/zod";
+import { z } from "zod";
+import { config, hasClaude } from "./config";
+import { AGE_GROUPS, type AgeGroup } from "./types";
+
+let client: Anthropic | null = null;
+const claude = () => (client ??= new Anthropic());
+
+async function ask<T extends z.ZodType>(system: string, messages: Anthropic.MessageParam[], schema: T): Promise<z.infer<T> | null> {
+  const res = await claude().messages.parse({
+    model: config.claudeModel,
+    max_tokens: 4000,
+    system,
+    output_config: { effort: "low", format: zodOutputFormat(schema) },
+    messages,
+  });
+  if (res.stop_reason === "refusal") return null;
+  return res.parsed_output ?? null;
+}
+
+// ---------------------------------------------------------------- scenes
+
+const VARIATIONS = [
+  "", "playing outdoors", "with friends", "at home", "in a magical forest", "at the seaside",
+  "in winter snow", "having a picnic", "in a garden full of flowers", "at night with stars",
+  "on an adventure", "celebrating a birthday", "in the city", "on a farm", "in space",
+];
+
+export interface Scene {
+  pl: string;
+  en: string;
+}
+
+/** Plans `count` different pages for a series about one theme. */
+export async function planScenes(theme: string, count: number, age: AgeGroup, instructions: string): Promise<Scene[]> {
+  if (hasClaude()) {
+    try {
+      const out = await ask(
+        "You plan coloring books. Each page must show a different, simple, drawable scene about the theme, suitable for the audience. Never put text in the scenes. Keep every scene wholesome.",
+        [
+          {
+            role: "user",
+            content: `Theme (may be in Polish): ${theme}\nAudience: ${AGE_GROUPS.find((a) => a.id === age)?.label}\nNumber of pages: ${count}\nExtra wishes: ${instructions || "none"}\n\nReturn exactly ${count} scenes. "pl" is a short Polish description for the parent (max 12 words), "en" is an English scene description for an image model (max 30 words).`,
+          },
+        ],
+        z.object({ scenes: z.array(z.object({ pl: z.string(), en: z.string() })) }),
+      );
+      if (out && out.scenes.length) return out.scenes.slice(0, count);
+    } catch (e) {
+      console.error("planScenes", e);
+    }
+  }
+  return Array.from({ length: count }, (_, i) => {
+    const v = VARIATIONS[i % VARIATIONS.length];
+    return { pl: theme + (i ? ` – scena ${i + 1}` : ""), en: `${theme}${v ? ", " + v : ""}` };
+  });
+}
+
+/** Translates one Polish page description into an English image prompt. */
+export async function sceneToEnglish(scene: string): Promise<string> {
+  if (!hasClaude()) return scene;
+  try {
+    const out = await ask(
+      "Translate the coloring page scene into a short English description for an image model (max 30 words). Keep it wholesome. Never add text or letters to the scene.",
+      [{ role: "user", content: scene }],
+      z.object({ en: z.string() }),
+    );
+    return out?.en || scene;
+  } catch (e) {
+    console.error("sceneToEnglish", e);
+    return scene;
+  }
+}
+
+// ---------------------------------------------------------------- assistant
+
+export interface AssistantReply {
+  reply: string;
+  action: "chat" | "generate";
+  subject_pl: string;
+  subject_en: string;
+}
+
+const AssistantSchema = z.object({
+  reply: z.string(),
+  action: z.enum(["chat", "generate"]),
+  subject_pl: z.string(),
+  subject_en: z.string(),
+});
+
+export async function assistantTurn(kid: { name: string; age_group: AgeGroup }, history: { role: "user" | "assistant"; text: string }[]): Promise<AssistantReply> {
+  const last = history.filter((m) => m.role === "user").at(-1)?.text.trim() ?? "";
+  if (!hasClaude()) return simpleAssistant(kid.name, last);
+
+  const age = AGE_GROUPS.find((a) => a.id === kid.age_group)?.label ?? "";
+  const system = `Jesteś Fiku – wesoły, mały ołówek-stworek z aplikacji Fikumiku. Rozmawiasz głosem z dzieckiem o imieniu ${kid.name} (grupa wiekowa: ${age}) i rysujesz dla niego kolorowanki.
+
+Zasady:
+- Mów po polsku, ciepło i bardzo prosto. Odpowiedź to 1–2 krótkie zdania (będzie czytana na głos), bez emotikonów i bez list.
+- Kiedy dziecko powie, co chce pokolorować, ustaw action="generate", w subject_pl wpisz krótko po polsku, co narysujesz, a w subject_en opis sceny po angielsku dla modelu obrazów (max 30 słów, bez napisów i liter). W reply powiedz radośnie, co rysujesz.
+- Jeśli prośba jest niejasna, dopytaj jednym pytaniem (action="chat") albo zaproponuj 2 pomysły.
+- Jeśli dziecko prosi o coś strasznego, brutalnego, nieodpowiedniego dla dzieci albo o prawdziwą osobę z imienia i nazwiska, łagodnie zaproponuj coś miłego zamiast tego (action="chat").
+- Nie pytaj o dane osobowe, adres, szkołę ani zdjęcia. Nie obiecuj niczego poza rysowaniem.
+- Przy action="chat" zostaw subject_pl i subject_en puste.`;
+
+  try {
+    const out = await ask(
+      system,
+      history.slice(-12).map((m) => ({ role: m.role, content: m.text || "…" })),
+      AssistantSchema,
+    );
+    if (out) return out;
+    return { reply: "Hmm, narysujmy coś innego. Może wesołego kotka albo rakietę?", action: "chat", subject_pl: "", subject_en: "" };
+  } catch (e) {
+    console.error("assistantTurn", e);
+    return simpleAssistant(kid.name, last);
+  }
+}
+
+// Works without any API key: treats what the child said as the subject.
+function simpleAssistant(name: string, text: string): AssistantReply {
+  const cleaned = text
+    .replace(/^(fiku[,!]?\s*)?/i, "")
+    .replace(/^(chcę|chce|chciałbym|chciałabym|narysuj( mi)?|poproszę|daj mi|zrób mi)\s+/i, "")
+    .replace(/[.!?]+$/, "")
+    .trim();
+  const greeting = /^(cześć|hej|siema|dzień dobry|halo)\b/i.test(text);
+  if (!cleaned || greeting || cleaned.split(/\s+/).length > 25) {
+    return {
+      reply: `Cześć ${name}! Powiedz mi, co chcesz pokolorować, na przykład dinozaura w kosmosie.`,
+      action: "chat",
+      subject_pl: "",
+      subject_en: "",
+    };
+  }
+  return { reply: `Super! Już rysuję: ${cleaned}.`, action: "generate", subject_pl: cleaned, subject_en: cleaned };
+}

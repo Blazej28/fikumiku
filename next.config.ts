@@ -1,7 +1,11 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
-  /* config options here */
+  // The PDF route embeds a font that supports Polish letters.
+  outputFileTracingIncludes: {
+    "/api/projects/[id]/pdf": ["./assets/fonts/**"],
+  },
+  serverExternalPackages: ["sharp"],
 };
 
 export default nextConfig;

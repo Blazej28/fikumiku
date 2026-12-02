@@ -1,0 +1,235 @@
+"use client";
+import { useCallback, useEffect, useRef, useState } from "react";
+import Link from "next/link";
+import Fiku, { type FikuMood } from "@/components/Fiku";
+import type { Kid, Page } from "@/lib/types";
+
+type Msg = { role: "user" | "assistant"; text: string };
+type Drawing = { pageId: string; image: string; title: string };
+
+// Minimal typing for the browser speech API (not in TS's DOM lib everywhere).
+type Recognition = {
+  lang: string;
+  interimResults: boolean;
+  continuous: boolean;
+  start(): void;
+  stop(): void;
+  onresult: ((e: { results: ArrayLike<ArrayLike<{ transcript: string }> & { isFinal: boolean }> }) => void) | null;
+  onend: (() => void) | null;
+  onerror: ((e: { error: string }) => void) | null;
+};
+
+function getRecognition(): Recognition | null {
+  if (typeof window === "undefined") return null;
+  const w = window as unknown as { SpeechRecognition?: new () => Recognition; webkitSpeechRecognition?: new () => Recognition };
+  const C = w.SpeechRecognition ?? w.webkitSpeechRecognition;
+  return C ? new C() : null;
+}
+
+function speak(text: string, onEnd: () => void) {
+  if (typeof window === "undefined" || !window.speechSynthesis) return onEnd();
+  window.speechSynthesis.cancel();
+  const u = new SpeechSynthesisUtterance(text);
+  u.lang = "pl-PL";
+  u.rate = 1;
+  u.pitch = 1.25;
+  const voice = window.speechSynthesis.getVoices().find((v) => v.lang.startsWith("pl"));
+  if (voice) u.voice = voice;
+  u.onend = onEnd;
+  u.onerror = onEnd;
+  window.speechSynthesis.speak(u);
+}
+
+function printImage(src: string) {
+  const w = window.open("", "_blank");
+  if (!w) return;
+  w.document.write(`<!doctype html><title>Kolorowanka</title><style>@page{size:A4;margin:10mm}body{margin:0;display:grid;place-items:center;height:100vh}img{max-width:100%;max-height:100%}</style><img src="${src}" onload="setTimeout(()=>{print()},200)">`);
+  w.document.close();
+}
+
+export default function KidStudio({ kid, gallery: initialGallery }: { kid: Kid; gallery: Drawing[] }) {
+  const greeting = `Cześć ${kid.name}! Jestem Fiku. Co chcesz dziś pokolorować?`;
+  const [mood, setMood] = useState<FikuMood>("idle");
+  const [bubble, setBubble] = useState(greeting);
+  const [heard, setHeard] = useState("");
+  const [history, setHistory] = useState<Msg[]>([{ role: "assistant", text: greeting }]);
+  const [current, setCurrent] = useState<Drawing | null>(null);
+  const [gallery, setGallery] = useState(initialGallery);
+  const [typing, setTyping] = useState(false);
+  const [text, setText] = useState("");
+  const [canListen, setCanListen] = useState(true);
+  const recRef = useRef<Recognition | null>(null);
+  const greeted = useRef(false);
+
+  useEffect(() => {
+    setCanListen(Boolean(getRecognition()));
+    window.speechSynthesis?.getVoices();
+    return () => window.speechSynthesis?.cancel();
+  }, []);
+
+  const say = useCallback((t: string, after: FikuMood = "idle") => {
+    setBubble(t);
+    setMood("talking");
+    speak(t, () => setMood(after));
+  }, []);
+
+  const drawPage = useCallback(async (pageId: string, title: string) => {
+    setMood("drawing");
+    setCurrent(null);
+    try {
+      const res = await fetch(`/api/pages/${pageId}/generate`, { method: "POST" });
+      const page: Page & { error?: string } = await res.json();
+      if (!res.ok || page.status !== "done" || !page.image_path) throw new Error(page.error ?? "");
+      const d = { pageId, image: page.image_path, title };
+      setCurrent(d);
+      setGallery((g) => [d, ...g.filter((x) => x.pageId !== pageId)]);
+      setMood("happy");
+      setBubble("Ta-dam!");
+      await new Promise((r) => setTimeout(r, 1800));
+      say("Gotowe! Możesz ją wydrukować i kolorować.");
+    } catch {
+      say("Ojej, kredka mi się złamała. Spróbujmy jeszcze raz!");
+    }
+  }, [say]);
+
+  const send = useCallback(async (utterance: string) => {
+    const t = utterance.trim();
+    if (!t) return setMood("idle");
+    const next: Msg[] = [...history, { role: "user", text: t }];
+    setHistory(next);
+    setMood("thinking");
+    setBubble("Hmm…");
+    try {
+      const res = await fetch("/api/assistant", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ kid_id: kid.id, history: next }) });
+      const data: { reply?: string; pageId?: string; error?: string } = await res.json();
+      const reply = data.reply ?? "Nie usłyszałem dobrze. Powtórzysz?";
+      setHistory((h) => [...h, { role: "assistant", text: reply }]);
+      if (data.pageId) {
+        setBubble(reply);
+        setMood("talking");
+        speak(reply, () => {});
+        drawPage(data.pageId, t);
+      } else {
+        say(reply);
+      }
+    } catch {
+      say("Coś mi się poplątało. Powiesz jeszcze raz?");
+    }
+  }, [history, kid.id, say, drawPage]);
+
+  function listen() {
+    if (!greeted.current) greeted.current = true;
+    window.speechSynthesis?.cancel();
+    if (mood === "listening") return recRef.current?.stop();
+    const rec = getRecognition();
+    if (!rec) return setTyping(true);
+    recRef.current = rec;
+    rec.lang = "pl-PL";
+    rec.interimResults = true;
+    rec.continuous = false;
+    let finalText = "";
+    rec.onresult = (e) => {
+      const parts = Array.from(e.results);
+      const transcript = parts.map((r) => r[0].transcript).join(" ");
+      setHeard(transcript);
+      if (parts.every((r) => r.isFinal)) finalText = transcript;
+    };
+    rec.onerror = (e) => {
+      if (e.error === "not-allowed") {
+        setCanListen(false);
+        setTyping(true);
+        say("Nie słyszę mikrofonu. Poproś mamę, żeby go włączyła, albo napisz do mnie.");
+      }
+    };
+    rec.onend = () => {
+      setHeard("");
+      if (finalText) send(finalText);
+      else setMood((m) => (m === "listening" ? "idle" : m));
+    };
+    setHeard("");
+    setMood("listening");
+    setBubble("Słucham…");
+    rec.start();
+  }
+
+  const busy = mood === "thinking" || mood === "drawing";
+
+  return (
+    <main className="relative flex min-h-dvh flex-col overflow-hidden" style={{ background: `linear-gradient(180deg, ${kid.color}33 0%, #fff8ee 60%)` }}>
+      <header className="flex items-center justify-between px-4 py-3 sm:px-6">
+        <span className="flex items-center gap-2 rounded-full bg-paper px-4 py-2 text-xl font-black shadow">{kid.avatar} {kid.name}</span>
+        <Link href="/panel" className="rounded-full bg-paper/70 px-4 py-2 text-sm font-bold text-muted">Wyjdź</Link>
+      </header>
+
+      <section className="flex flex-1 flex-col items-center justify-center gap-6 px-4 pb-72 pt-2">
+        {current ? (
+          <div className="grid justify-items-center gap-4">
+            <div className="overflow-hidden rounded-[2rem] border-4 border-paper bg-white shadow-xl">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={`/api/files/${current.image}?w=900`} alt={current.title} className="aspect-[210/297] h-[min(46dvh,560px)] w-auto object-contain p-3" />
+            </div>
+            <div className="flex flex-wrap justify-center gap-3">
+              <button onClick={() => printImage(`/api/files/${current.image}`)} className="btn-primary text-lg">🖨️ Drukuj</button>
+              <a href={`/api/files/${current.image}?download=1`} className="btn-soft text-lg">⬇ Zapisz</a>
+              <button onClick={() => drawPage(current.pageId, current.title)} className="btn-soft text-lg">↻ Inna wersja</button>
+            </div>
+          </div>
+        ) : mood === "drawing" ? (
+          <div className="grid aspect-[210/297] h-[min(46dvh,560px)] place-items-center rounded-[2rem] border-4 border-dashed border-grape/40 bg-white/60">
+            <p className="text-2xl font-black text-grape">Rysuję…</p>
+          </div>
+        ) : (
+          <div className="text-center">
+            <p className="text-3xl font-black sm:text-5xl">Powiedz, co narysować!</p>
+            <p className="mt-3 text-lg text-muted">Na przykład: „kotek na deskorolce” albo „smok, który piecze ciasto”</p>
+          </div>
+        )}
+
+        {gallery.length > 0 && !busy && !current && (
+          <div className="w-full max-w-3xl">
+            <p className="mb-2 text-center font-bold text-muted">Moje kolorowanki</p>
+            <div className="flex gap-3 overflow-x-auto pb-2">
+              {gallery.map((g) => (
+                <button key={g.pageId} onClick={() => setCurrent(g)} className="h-28 w-20 shrink-0 overflow-hidden rounded-2xl border-2 border-paper bg-white shadow">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src={`/api/files/${g.image}?w=200`} alt={g.title} className="h-full w-full object-contain" />
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
+      </section>
+
+      {/* Fiku in the corner with a speech bubble */}
+      <div className="pointer-events-none fixed bottom-3 left-2 z-10 sm:bottom-4 sm:left-6">
+        <Fiku mood={mood} size={84} />
+      </div>
+      <div className="fixed inset-x-3 bottom-[150px] z-10 rounded-3xl rounded-bl-md bg-paper px-5 py-3 text-base font-bold shadow-lg sm:inset-x-auto sm:bottom-32 sm:left-28 sm:max-w-sm sm:text-lg">
+        {heard || bubble}
+      </div>
+
+      {/* Big microphone button */}
+      <div className="fixed inset-x-0 bottom-4 z-20 flex flex-col items-center gap-2 pl-24 pr-3 sm:px-0">
+        {typing ? (
+          <form onSubmit={(e) => { e.preventDefault(); send(text); setText(""); }} className="flex w-full max-w-[30rem] gap-2 rounded-full bg-paper p-2 shadow-xl">
+            <input autoFocus value={text} onChange={(e) => setText(e.target.value)} className="min-w-0 flex-1 rounded-full px-4 text-lg outline-none" placeholder="Napisz, co narysować…" />
+            <button className="btn-primary" disabled={busy}>Wyślij</button>
+          </form>
+        ) : (
+          <button
+            onClick={listen}
+            disabled={busy}
+            aria-label={mood === "listening" ? "Skończ mówić" : "Naciśnij i mów"}
+            className={`grid h-24 w-24 place-items-center rounded-full text-5xl text-white shadow-[0_8px_0_rgba(0,0,0,0.15)] transition active:scale-95 disabled:opacity-50 ${mood === "listening" ? "bg-berry" : "bg-orange"}`}
+            style={mood === "listening" ? { animation: "fiku-pulse 1.2s ease-out infinite" } : undefined}
+          >
+            {mood === "listening" ? "■" : "🎙️"}
+          </button>
+        )}
+        <button onClick={() => setTyping(!typing)} className="rounded-full bg-paper/80 px-3 py-1 text-sm font-bold text-muted">
+          {typing ? (canListen ? "🎙️ Mów zamiast pisać" : "") : "⌨️ Wolę napisać"}
+        </button>
+      </div>
+    </main>
+  );
+}

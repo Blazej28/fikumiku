@@ -1,0 +1,36 @@
+import { config, hasClaude, imageProviderReady, supabaseEnabled } from "@/lib/config";
+import { requireUser } from "@/lib/auth";
+
+function Row({ ok, title, text }: { ok: boolean; title: string; text: string }) {
+  return (
+    <div className="flex items-start gap-3 border-b border-line py-4 last:border-0">
+      <span className="text-xl">{ok ? "✅" : "⚪"}</span>
+      <div>
+        <p className="font-bold">{title}</p>
+        <p className="text-sm text-muted">{text}</p>
+      </div>
+    </div>
+  );
+}
+
+export default async function Settings() {
+  const user = await requireUser();
+  const provider = { demo: "rysunki próbne (bez AI)", openai: `OpenAI ${config.openaiImageModel}`, replicate: `Replicate ${config.replicateModel}` }[config.imageProvider];
+  return (
+    <div className="grid max-w-3xl gap-5">
+      <h1 className="text-3xl font-black">Ustawienia</h1>
+      <div className="card p-6">
+        <h2 className="text-lg font-black">Konto</h2>
+        <p className="mt-1">{user.name} · {user.email}</p>
+        <form action="/api/auth/logout" method="post"><button className="btn-soft mt-4">Wyloguj się</button></form>
+      </div>
+      <div className="card p-6">
+        <h2 className="text-lg font-black">Usługi</h2>
+        <Row ok={supabaseEnabled()} title="Konta i baza danych" text={supabaseEnabled() ? "Supabase: konta, projekty i obrazki są zapisane w chmurze." : "Tryb próbny: dane są zapisywane lokalnie na serwerze. Do publikacji potrzebny jest Supabase."} />
+        <Row ok={config.imageProvider !== "demo" && imageProviderReady()} title="Rysowanie kolorowanek" text={`Model: ${provider}${imageProviderReady() ? "" : " – brakuje klucza API"}.`} />
+        <Row ok={hasClaude()} title="Rozmowa z Fiku" text={hasClaude() ? `Claude (${config.claudeModel}) prowadzi rozmowę i planuje strony książeczek.` : "Bez klucza Claude Fiku rysuje dokładnie to, co dziecko powie, a strony książeczki są prostymi wariantami tematu."} />
+        <Row ok title="Głos" text="Rozpoznawanie mowy i czytanie odpowiedzi działa w przeglądarce (najlepiej Chrome, Edge lub Safari), bez dodatkowych kosztów." />
+      </div>
+    </div>
+  );
+}
