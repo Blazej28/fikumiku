@@ -34,11 +34,18 @@ export const POST = withUser(async (req, { store }) => {
       page_price_pln: pagePrice ? clamp(pagePrice, 0.01, 100, 0.3) : null,
       est_image_cost_usd: clamp(s.est_image_cost_usd, 0.0001, 5, 0.035),
       signup_bonus_pln: clamp(s.signup_bonus_pln, 0, 100, 0),
+      referral_bonus_pln: clamp(s.referral_bonus_pln, 0, 100, 5),
       min_topup_pln: Math.round(clamp(s.min_topup_pln, 2, 500, 10)),
       topup_options: options.length ? options : [20, 50, 100],
       updated_at: new Date().toISOString(),
     };
-    const { error } = await sb.from("fk_billing_settings").update(patch).eq("id", 1);
+    let { error } = await sb.from("fk_billing_settings").update(patch).eq("id", 1);
+    if (error && /referral_bonus_pln/.test(error.message)) {
+      // referrals-vouchers.sql not run yet: save the rest.
+      const { referral_bonus_pln: _skip, ...rest } = patch;
+      void _skip;
+      ({ error } = await sb.from("fk_billing_settings").update(rest).eq("id", 1));
+    }
     if (error) return fail(error.message, 500);
     return json({ ok: true });
   }

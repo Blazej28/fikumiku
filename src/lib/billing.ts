@@ -20,6 +20,7 @@ export interface BillingSettings {
   page_price_pln: number | null;
   est_image_cost_usd: number;
   signup_bonus_pln: number;
+  referral_bonus_pln: number; // each of the two moms, after the invited mom's first top-up
   min_topup_pln: number;
   topup_options: number[];
 }
@@ -51,6 +52,7 @@ export const DEFAULT_SETTINGS: BillingSettings = {
   page_price_pln: null,
   est_image_cost_usd: 0.035,
   signup_bonus_pln: 0,
+  referral_bonus_pln: 5,
   min_topup_pln: 10,
   topup_options: [20, 50, 100],
 };
@@ -70,6 +72,7 @@ function normalize(row: Record<string, unknown> | null): BillingSettings {
     page_price_pln: toNum(row.page_price_pln),
     est_image_cost_usd: Number(row.est_image_cost_usd),
     signup_bonus_pln: Number(row.signup_bonus_pln),
+    referral_bonus_pln: row.referral_bonus_pln === undefined ? 5 : Number(row.referral_bonus_pln),
     min_topup_pln: Number(row.min_topup_pln),
     topup_options: Array.isArray(row.topup_options) ? row.topup_options.map(Number) : DEFAULT_SETTINGS.topup_options,
   };
