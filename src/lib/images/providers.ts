@@ -12,10 +12,19 @@ export interface GenerateInput {
 }
 
 // Returns raw image bytes (PNG/JPEG/WebP) from the configured model.
+/** Explains OpenAI access problems in plain Polish (shown on the page card). */
+function openaiError(e: unknown): never {
+  const msg = e instanceof Error ? e.message : String(e);
+  if (/does not exist|must be verified|verify/i.test(msg))
+    throw new Error(`OpenAI nie daje dostępu do modelu ${config.openaiImageModel}. Zweryfikuj organizację w OpenAI (Settings → Organization → Verify) i sprawdź, czy projekt Fikumiku ma ten model w dozwolonych.`);
+  if (/quota|billing|insufficient/i.test(msg)) throw new Error("Brak środków na koncie OpenAI. Doładuj kredyty (Billing → Add credits).");
+  throw e instanceof Error ? e : new Error(msg);
+}
+
 export async function generateImage(input: GenerateInput): Promise<Buffer> {
   switch (config.imageProvider) {
     case "openai":
-      return openaiImage(input);
+      return openaiImage(input).catch(openaiError);
     case "replicate":
       return replicateImage(input);
     default:
@@ -78,7 +87,8 @@ export async function photoToLineArt(photo: Buffer, opts: { portrait: boolean; a
   if (config.imageProvider === "demo") return demoDrawing(opts.seed, opts.portrait);
   if (config.imageProvider !== "openai") throw new Error("Kolorowanki ze zdjęć wymagają modelu OpenAI.");
   const client = new OpenAI();
-  const res = await client.images.edit({
+  const res = await client.images
+    .edit({
     model: config.openaiImageModel,
     image: await toFile(photo, "zdjecie.png", { type: "image/png" }),
     prompt:
@@ -89,7 +99,8 @@ export async function photoToLineArt(photo: Buffer, opts: { portrait: boolean; a
     size: opts.portrait ? "1024x1536" : "1536x1024",
     quality: "medium",
     n: 1,
-  });
+  })
+    .catch(openaiError);
   await trackUsage({
     kind: "image",
     provider: "openai",
