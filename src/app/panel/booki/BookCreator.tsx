@@ -29,7 +29,9 @@ const GROUPS = [
 const difficultyFor = (age: AgeGroup): Difficulty => (age === "maluch" || age === "przedszkolak" ? "latwy" : age === "szkolny" ? "sredni" : "trudny");
 const plural = (n: number) => (n === 1 ? "strona" : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 10 || n % 100 >= 20) ? "strony" : "stron");
 
-export default function BookCreator({ kids, initialKid }: { kids: Kid[]; initialKid?: string }) {
+const zl = (v: number) => `${v.toLocaleString("pl-PL", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} kredki`;
+
+export default function BookCreator({ kids, initialKid, pagePrice }: { kids: Kid[]; initialKid?: string; pagePrice: number | null }) {
   const router = useRouter();
   const startKid = kids.find((k) => k.id === initialKid);
   const [kidId, setKidId] = useState(startKid?.id ?? "");
@@ -95,7 +97,7 @@ export default function BookCreator({ kids, initialKid }: { kids: Kid[]; initial
         <Fiku mood="happy" size={70} />
         <div>
           <h1 className="text-3xl font-black">Activity book</h1>
-          <p className="text-muted">Wykreślanki, krzyżówki, labirynty, szlaczki i nauka pisania z polskimi literami. Zadania układam sam, więc nic nie kosztują.</p>
+          <p className="text-muted">Wykreślanki, krzyżówki, labirynty, szlaczki i nauka pisania z polskimi literami.{pagePrice ? ` Strona z zadaniami kosztuje ${zl(pagePrice)}, czyli mniej niż kolorowanka.` : ""}</p>
         </div>
       </div>
 
@@ -213,12 +215,12 @@ export default function BookCreator({ kids, initialKid }: { kids: Kid[]; initial
           <label className="flex items-center gap-3 rounded-2xl bg-cream p-3 font-bold"><input type="checkbox" className="h-5 w-5 accent-grape" checked={answers} onChange={(e) => setAnswers(e.target.checked)} /> Rozwiązania na końcu</label>
           <label className="flex items-center gap-3 rounded-2xl bg-cream p-3 font-bold"><input type="checkbox" className="h-5 w-5 accent-grape" checked={cover} disabled={!titlePage} onChange={(e) => setCover(e.target.checked)} /> Okładka do kolorowania (AI)</label>
         </div>
-        {cover && titlePage && <p className="text-sm text-muted">Fiku narysuje jeden obrazek na okładkę, tak jak stronę kolorowanki. To jedyny płatny element książeczki.</p>}
+        {cover && titlePage && <p className="text-sm text-muted">Fiku narysuje jeden obrazek na okładkę, tak jak stronę kolorowanki, i policzy go jak jedną kolorowankę.</p>}
       </section>
 
       {error && <p className="rounded-2xl bg-berry/10 px-4 py-3 font-bold text-berry">{error}</p>}
       <div className="sticky bottom-4 flex items-center justify-between gap-4 rounded-full bg-ink px-4 py-3 text-white shadow-xl sm:px-6">
-        <span className="text-sm sm:text-base">{count} {plural(count)} · {kinds.length} {kinds.length === 1 ? "rodzaj" : kinds.length < 5 ? "rodzaje" : "rodzajów"} zadań</span>
+        <span className="text-sm sm:text-base">{count} {plural(count)}{pagePrice ? ` · ${zl(count * pagePrice)}` : ""} · {kinds.length} {kinds.length === 1 ? "rodzaj" : kinds.length < 5 ? "rodzaje" : "rodzajów"} zadań</span>
         <button className="btn-primary" disabled={busy || !kinds.length}>{busy ? "Fiku układa zadania…" : "Utwórz książeczkę 🧩"}</button>
       </div>
     </form>

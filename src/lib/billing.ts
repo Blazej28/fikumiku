@@ -18,6 +18,7 @@ export interface BillingSettings {
   vat_percent: number;
   fee_percent: number;
   page_price_pln: number | null;
+  puzzle_price_percent: number; // activity-book page = this % of a coloring page
   est_image_cost_usd: number;
   signup_bonus_pln: number;
   referral_bonus_pln: number; // each of the two moms, after the invited mom's first top-up
@@ -50,6 +51,7 @@ export const DEFAULT_SETTINGS: BillingSettings = {
   vat_percent: 23,
   fee_percent: 2.5,
   page_price_pln: null,
+  puzzle_price_percent: 50,
   est_image_cost_usd: 0.035,
   signup_bonus_pln: 0,
   referral_bonus_pln: 5,
@@ -70,6 +72,7 @@ function normalize(row: Record<string, unknown> | null): BillingSettings {
     vat_percent: Number(row.vat_percent),
     fee_percent: Number(row.fee_percent),
     page_price_pln: toNum(row.page_price_pln),
+    puzzle_price_percent: row.puzzle_price_percent === undefined || row.puzzle_price_percent === null ? 50 : Number(row.puzzle_price_percent),
     est_image_cost_usd: Number(row.est_image_cost_usd),
     signup_bonus_pln: Number(row.signup_bonus_pln),
     referral_bonus_pln: row.referral_bonus_pln === undefined ? 5 : Number(row.referral_bonus_pln),
@@ -79,7 +82,8 @@ function normalize(row: Record<string, unknown> | null): BillingSettings {
 }
 
 /** Same formula as private.fk_price in billing.sql (keep them in sync). */
-export function priceFor(s: BillingSettings, costUsd: number, kind: "image" | "text"): number {
+export function priceFor(s: BillingSettings, costUsd: number, kind: "image" | "text" | "puzzle"): number {
+  if (kind === "puzzle") return (pagePrice(s) * s.puzzle_price_percent) / 100;
   if (kind === "image" && s.page_price_pln) return s.page_price_pln;
   const base = costUsd * s.usd_pln;
   const net = s.margin_mode === "markup" ? base * (1 + s.margin_percent / 100) : base / (1 - s.margin_percent / 100);
@@ -88,6 +92,9 @@ export function priceFor(s: BillingSettings, costUsd: number, kind: "image" | "t
 
 /** What one coloring page costs a mom (PLN, gross). */
 export const pagePrice = (s: BillingSettings) => priceFor(s, s.est_image_cost_usd, "image");
+
+/** What one activity-book page (puzzle, szlaczki, writing) costs a mom. */
+export const puzzlePrice = (s: BillingSettings) => priceFor(s, 0, "puzzle");
 
 /**
  * Kredki are Fikumiku's tokens: 1 kredka = 1 zł (gross). Amounts may be
@@ -170,7 +177,7 @@ export class NoFundsError extends Error {
  * coloring pages (0 = just a chat turn / planning, which needs a positive balance)?
  * Pass `userId` + `email` when running without her session (e-mailed photos).
  */
-export async function fundsProblem(opts: { pages: number; userId?: string; email?: string; isAdmin?: boolean }): Promise<string | null> {
+export async function fundsProblem(opts: { pages: number; userId?: string; email?: string; isAdmin?: boolean; kind?: "image" | "puzzle" }): Promise<string | null> {
   if (!billingAvailable()) return null;
   const sb = opts.userId ? (adminReady() ? supabaseAdmin() : null) : await supabaseServer();
   if (!sb) return null;
@@ -180,8 +187,12 @@ export async function fundsProblem(opts: { pages: number; userId?: string; email
   if (opts.userId && opts.email && (await isAdminEmail(opts.email))) return null;
   const w = opts.userId ? await walletFor(opts.userId) : await myWallet(sb);
   if (!w || w.free) return null;
-  const need = opts.pages * pagePrice(s);
+  const puzzle = opts.kind === "puzzle";
+  const need = opts.pages * (puzzle ? puzzlePrice(s) : pagePrice(s));
+  if (puzzle && need <= 0) return null;
   if (w.balance_pln <= 0 || w.balance_pln + 0.0001 < need) {
+    const word = opts.pages === 1 ? "stronę" : opts.pages % 10 >= 2 && opts.pages % 10 <= 4 && (opts.pages % 100 < 10 || opts.pages % 100 >= 20) ? "strony" : "stron";
+    if (puzzle) return `Na ${opts.pages} ${word} z zadaniami potrzeba ok. ${kredki(need)}, a w piórniku zostało ${kredki(Math.max(w.balance_pln, 0))}. Doładuj piórnik.`;
     return opts.pages > 1
       ? `Na ${opts.pages} kolorowanek potrzeba ok. ${kredki(need)}, a w piórniku zostało ${kredki(Math.max(w.balance_pln, 0))}. Doładuj piórnik.`
       : `W piórniku skończyły się kredki. Doładuj piórnik, a Fiku od razu narysuje.`;
@@ -190,8 +201,8 @@ export async function fundsProblem(opts: { pages: number; userId?: string; email
 }
 
 /** Throws NoFundsError (answered as HTTP 402) when the balance is too low. */
-export async function requireFunds(pages: number, isAdmin: () => Promise<boolean>) {
+export async function requireFunds(pages: number, isAdmin: () => Promise<boolean>, kind: "image" | "puzzle" = "image") {
   if (!billingAvailable()) return;
-  const problem = await fundsProblem({ pages, isAdmin: false });
+  const problem = await fundsProblem({ pages, isAdmin: false, kind });
   if (problem && !(await isAdmin())) throw new NoFundsError(problem);
 }
