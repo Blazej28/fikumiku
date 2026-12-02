@@ -60,7 +60,7 @@ export default function FamilyInbox({ initial, limit, myEmail, hasMailbox }: { i
         </p>
         {limit > 0 && photos.length >= limit && (
           <p className="mt-2 rounded-2xl bg-berry/10 p-3 text-sm font-bold text-berry">
-            Osiągnięto limit {limit} zdjęć. Usuń niepotrzebne zdjęcia albo skontaktuj się z administracją: <a className="underline" href={`mailto:${CONTACT}`}>{CONTACT}</a>.
+            Osiągnięto limit {limit} zdjęć. Usuń niepotrzebne zdjęcia albo skontaktuj się z administracją: <a className="underline" href={`mailto:${CONTACT}`}>{CONTACT}</a>
           </p>
         )}
       </div>

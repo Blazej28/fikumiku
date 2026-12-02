@@ -35,7 +35,7 @@ export async function countPhotos(sb: SupabaseClient, userId: string): Promise<n
 }
 
 export const limitMessage = (limit: number) =>
-  `Osiągnięto limit ${limit} zdjęć. Usuń niepotrzebne zdjęcia w zakładce „Zdjęcia” albo skontaktuj się z administracją: ${CONTACT_EMAIL}.`;
+  `Osiągnięto limit ${limit} zdjęć. Usuń niepotrzebne zdjęcia w zakładce „Zdjęcia” albo skontaktuj się z administracją: ${CONTACT_EMAIL}`;
 
 /**
  * Saves photos to the mom's library (her session or the service client).

@@ -6,7 +6,7 @@ export default function Privacy() {
   return (
     <LegalPage title="Polityka prywatności" updated="2 grudnia 2026">
       <h2>1. Administrator danych</h2>
-      <p>Administratorem danych jest {COMPANY}. We wszystkich sprawach dotyczących danych pisz na <a className="font-bold text-grape" href={`mailto:${CONTACT}`}>{CONTACT}</a>.</p>
+      <p>Administratorem danych jest {COMPANY}. Kontakt we wszystkich sprawach dotyczących danych: <a className="font-bold text-grape" href={`mailto:${CONTACT}`}>{CONTACT}</a></p>
 
       <h2>2. Jakie dane zbieramy</h2>
       <ul>
