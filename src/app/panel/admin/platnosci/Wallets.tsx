@@ -19,7 +19,7 @@ export default function Wallets({ wallets, usdPln, pagePrice }: { wallets: Admin
   const [busy, setBusy] = useState("");
   const [gEmail, setGEmail] = useState("");
   const [gAmount, setGAmount] = useState("10");
-  const [gCur, setGCur] = useState<"usd" | "pln">("usd");
+  const [gCur, setGCur] = useState<"usd" | "pln">("pln");
   const [gMsg, setGMsg] = useState("");
   const gPln = (Number(gAmount.replace(",", ".")) || 0) * (gCur === "usd" ? usdPln : 1);
   const gPages = pagePrice > 0 ? Math.floor(gPln / pagePrice) : 0;
@@ -49,7 +49,7 @@ export default function Wallets({ wallets, usdPln, pagePrice }: { wallets: Admin
   }
 
   async function adjust(w: AdminWallet) {
-    const v = prompt(`Ile zł dodać do piórnika ${w.email}? (ujemna kwota odejmuje)`, "5");
+    const v = prompt(`Ile kredek dodać do piórnika ${w.email}? (ujemna liczba odejmuje)`, "5");
     if (!v) return;
     const note = prompt("Opis dla mamy", "Prezent od Fikumiku") ?? "Korekta";
     setBusy(w.user_id);
@@ -66,14 +66,14 @@ export default function Wallets({ wallets, usdPln, pagePrice }: { wallets: Admin
   return (
     <>
     <form onSubmit={grant} className="card grid gap-3 p-5">
-      <h2 className="text-lg font-black">Daj kredki w prezencie</h2>
+      <h2 className="text-lg font-black">Doładuj kredki mamie</h2>
       <p className="text-sm text-muted">Mama musi mieć konto (jeśli nie ma, najpierw ją zaproś na stronie Koszty AI). Kwota w dolarach liczy się po kursie z cennika.</p>
       <div className="grid gap-3 sm:grid-cols-[1fr_120px_100px_auto]">
         <input className="input" type="email" required placeholder="e-mail mamy" value={gEmail} onChange={(e) => setGEmail(e.target.value)} aria-label="E-mail" />
         <input className="input" inputMode="decimal" value={gAmount} onChange={(e) => setGAmount(e.target.value)} aria-label="Kwota" />
         <select className="input" value={gCur} onChange={(e) => setGCur(e.target.value as "usd" | "pln")} aria-label="Waluta">
           <option value="usd">$</option>
-          <option value="pln">zł</option>
+          <option value="pln">kredek</option>
         </select>
         <button className="btn-primary" disabled={busy === "grant" || gPln <= 0}>Dodaj</button>
       </div>
@@ -111,7 +111,7 @@ export default function Wallets({ wallets, usdPln, pagePrice }: { wallets: Admin
                   <td className="whitespace-nowrap px-3 py-2 text-right">{zl(w.charges_pln)}</td>
                   <td className="whitespace-nowrap px-3 py-2 text-right text-muted">${w.cost_usd.toFixed(3)}</td>
                   <td className="whitespace-nowrap px-5 py-2 text-right">
-                    <button className="underline" disabled={busy === w.user_id} onClick={() => adjust(w)}>± saldo</button>
+                    <button className="underline" disabled={busy === w.user_id} onClick={() => adjust(w)}>± kredki</button>
                     {" · "}
                     <button className="underline" disabled={busy === w.user_id} onClick={() => toggleFree(w)}>
                       {w.free ? "włącz opłaty" : "bez opłat"}
