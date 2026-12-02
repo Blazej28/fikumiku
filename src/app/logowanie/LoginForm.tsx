@@ -11,6 +11,9 @@ function referral(): { referred_by?: string } {
   return /^[0-9a-f-]{36}$/i.test(id) ? { referred_by: id } : {};
 }
 
+// Google sign-in stays hidden until the Google provider is enabled in Supabase (then set NEXT_PUBLIC_GOOGLE_LOGIN=1).
+const GOOGLE_LOGIN = process.env.NEXT_PUBLIC_GOOGLE_LOGIN === "1";
+
 export default function LoginForm() {
   const router = useRouter();
   const params = useSearchParams();
@@ -112,7 +115,7 @@ export default function LoginForm() {
           </p>
         )}
       </form>
-      {SUPABASE && (
+      {SUPABASE && GOOGLE_LOGIN && (
         <>
           <div className="my-5 flex items-center gap-3 text-sm text-muted"><span className="h-px flex-1 bg-line" />albo<span className="h-px flex-1 bg-line" /></div>
           <button type="button" onClick={google} className="btn-soft w-full">Zaloguj przez Google</button>
