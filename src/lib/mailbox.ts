@@ -19,19 +19,15 @@ function firstName(name: string) {
     .slice(0, 20);
 }
 
-// Addresses that must never belong to one parent.
-const RESERVED = new Set(["kontakt", "admin", "biuro", "info", "pomoc", "support", "noreply", "no-reply", "poczta", "fiku", "fikumiku", "mama", "postmaster", "abuse", "hello"]);
-
 function suffix() {
   const abc = "abcdefghjkmnpqrstuvwxyz23456789";
-  return [...randomBytes(2)].map((b) => abc[b % abc.length]).join("");
+  return [...randomBytes(4)].map((b) => abc[b % abc.length]).join("");
 }
 
-/** Plain first name when free ("blazej"), otherwise with a short tag ("blazej-k7"). */
+/** First name plus 4 random characters ("blazej-7k2q"): short, but hard to guess, so it can be shared with family. */
 function candidates(name: string): string[] {
-  const base = firstName(name);
-  const plain = base.length >= 3 && !RESERVED.has(base) ? [base] : [];
-  return [...plain, ...Array.from({ length: 5 }, () => `${base || "mama"}-${suffix()}`)];
+  const base = firstName(name) || "mama";
+  return Array.from({ length: 5 }, () => `${base}-${suffix()}`);
 }
 
 /** The parent's personal photo address (created on first use), or null when unavailable. */

@@ -7,7 +7,7 @@ import { MAIL_DOMAIN, mailboxAddress } from "./mailbox";
 import { withUsage } from "./usage";
 import { MAX_PHOTOS, MAX_PHOTO_BYTES, PHOTOS_PER_DAY, makePhotoBook, photosLeftToday } from "./photoBook";
 
-// Photos e-mailed to a parent's personal address (kasia@ or kasia-k7@fikumiku.studio)
+// Photos e-mailed to a parent's personal address (kasia-7k2q@fikumiku.studio)
 // become coloring pages. The original photo is only held in memory, never stored.
 
 export interface ReceivedEmail {

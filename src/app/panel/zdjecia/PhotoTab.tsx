@@ -69,6 +69,7 @@ export default function PhotoTab({ mailbox, email }: { mailbox: string | null; e
           <div>
             <p className="text-sm font-bold">Twój osobisty adres do zdjęć:</p>
             <p className="select-all break-all rounded-2xl bg-cream px-4 py-2 text-lg font-black">{mailbox}</p>
+            <p className="mt-2 text-sm text-muted">Możesz podać ten adres cioci, babci czy znajomym. Każdy może wysłać na niego zdjęcie, a gotowa kolorowanka trafi zawsze do Ciebie (na Twój e-mail i do zakładki „Ze zdjęć” w Projektach).</p>
           </div>
         )}
         <button onClick={start} disabled={sending || !mailbox} className="btn-primary justify-self-start">{sending ? "Wysyłam…" : "Włącz – wyślij mi maila"}</button>
