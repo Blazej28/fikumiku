@@ -19,7 +19,7 @@ export default async function Home() {
         <div>
           <p className="mb-3 inline-block rounded-full bg-grape-soft px-4 py-1 text-sm font-bold text-grape">Kolorowanki z wyobraźni dziecka</p>
           <h1 className="text-4xl font-black leading-tight sm:text-6xl">
-            Powiedz, co chcesz pokolorować. <span className="text-orange">Fiku</span> to narysuje.
+            Powiedz, co chcesz pokolorować. <span className="text-orange">Fiku to narysuje.</span>
           </h1>
           <p className="mt-5 max-w-xl text-lg text-muted">
             Dziecko rozmawia z Fiku, małym ołówkiem-pomocnikiem, a on w chwilę rysuje dla niego kolorowankę. Mama zakłada konto, ustawia profile dzieci i tworzy całe książeczki do druku w 300 DPI.
