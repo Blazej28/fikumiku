@@ -67,6 +67,10 @@ export default function SettingsForm({ initial, avgImageCostUsd }: { initial: Bi
             <input type="checkbox" className="h-5 w-5" checked={s.blocking} disabled={!s.enabled} onChange={(e) => set("blocking", e.target.checked)} />
             Blokuj, gdy kredki się skończą
           </label>
+          <label className="flex items-center gap-2 font-bold">
+            <input type="checkbox" className="h-5 w-5" checked={s.sub_enabled} disabled={!s.enabled} onChange={(e) => set("sub_enabled", e.target.checked)} />
+            Abonament w Piórniku
+          </label>
         </div>
       </div>
       {!s.enabled ? (
@@ -92,6 +96,8 @@ export default function SettingsForm({ initial, avgImageCostUsd }: { initial: Bi
         {field("Szacunkowy koszt obrazka ($)", "est_image_cost_usd", avgImageCostUsd ? `w tym miesiącu średnio $${avgImageCostUsd.toFixed(4)}` : undefined)}
         {field("Prezent na start (zł)", "signup_bonus_pln", "dla nowych kont, np. 2 zł na próbę")}
         {field("Bonus za polecenie (zł)", "referral_bonus_pln", "dla każdej z dwóch mam, po pierwszym doładowaniu poleconej")}
+        {field("Abonament: cena miesięczna (zł)", "sub_price_pln", "brutto, np. 19")}
+        {field("Abonament: kolorowanek w miesiącu", "sub_pages", "co miesiąc tyle kolorowanek trafia do piórnika, wg aktualnej ceny")}
         {field("Najmniejsze doładowanie (zł)", "min_topup_pln")}
         {field("Przyciski doładowań (zł)", "topup_options", "np. 20, 50, 100")}
       </div>

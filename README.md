@@ -85,3 +85,8 @@ Superadmin ustawia marżę, koszty i włącza zamawianie w `/panel/admin/druk` (
 - **Polecenia**: w Portfelu mama ma swój link (`/logowanie?tryb=rejestracja&polecenie=<id>`). Zaproszenie mailem z pulpitu działa tak samo. Gdy polecona mama pierwszy raz opłaci doładowanie, webhook Stripe daje obu po `referral_bonus_pln` (domyślnie 5 zł, ustawienie w Płatnościach). Tabela `fk_referrals`.
 - **Bony**: mama kupuje bon (20/50/100 zł) przez Stripe Checkout, webhook oznacza go jako opłacony i wysyła kod `FIKU-XXXX-XXXX` mailem do obdarowanej. Ta wpisuje kod w Portfelu i kwota trafia do jej portfela (bez terminu ważności). Tabela `fk_vouchers`.
 - Schemat: `supabase/referrals-vouchers.sql` (po `billing.sql`).
+
+## Abonament
+
+Superadmin włącza w Płatnościach „Abonament w Piórniku” i ustawia cenę (np. 19 zł) oraz liczbę kolorowanek (np. 100). Mama wybiera abonament w Piórniku (Stripe Checkout, tryb subskrypcji). Każda opłacona faktura (`invoice.paid`) dopisuje do piórnika wartość N kolorowanek po aktualnej cenie, raz na fakturę. Rezygnacja działa z końcem opłaconego miesiąca, kredki zostają.
+Schemat: `supabase/subscription.sql`. W Stripe webhook musi wysyłać też `invoice.paid`, `customer.subscription.updated` i `customer.subscription.deleted`.
