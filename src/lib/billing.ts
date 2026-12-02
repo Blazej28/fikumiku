@@ -21,6 +21,9 @@ export interface BillingSettings {
   est_image_cost_usd: number;
   signup_bonus_pln: number;
   referral_bonus_pln: number; // each of the two moms, after the invited mom's first top-up
+  sub_enabled: boolean; // monthly plan next to the wallet
+  sub_price_pln: number;
+  sub_pages: number;
   min_topup_pln: number;
   topup_options: number[];
 }
@@ -53,6 +56,9 @@ export const DEFAULT_SETTINGS: BillingSettings = {
   est_image_cost_usd: 0.035,
   signup_bonus_pln: 0,
   referral_bonus_pln: 5,
+  sub_enabled: false,
+  sub_price_pln: 19,
+  sub_pages: 100,
   min_topup_pln: 10,
   topup_options: [20, 50, 100],
 };
@@ -73,6 +79,9 @@ function normalize(row: Record<string, unknown> | null): BillingSettings {
     est_image_cost_usd: Number(row.est_image_cost_usd),
     signup_bonus_pln: Number(row.signup_bonus_pln),
     referral_bonus_pln: row.referral_bonus_pln === undefined ? 5 : Number(row.referral_bonus_pln),
+    sub_enabled: Boolean(row.sub_enabled),
+    sub_price_pln: row.sub_price_pln === undefined ? 19 : Number(row.sub_price_pln),
+    sub_pages: row.sub_pages === undefined ? 100 : Number(row.sub_pages),
     min_topup_pln: Number(row.min_topup_pln),
     topup_options: Array.isArray(row.topup_options) ? row.topup_options.map(Number) : DEFAULT_SETTINGS.topup_options,
   };

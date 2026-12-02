@@ -35,15 +35,18 @@ export const POST = withUser(async (req, { store }) => {
       est_image_cost_usd: clamp(s.est_image_cost_usd, 0.0001, 5, 0.035),
       signup_bonus_pln: clamp(s.signup_bonus_pln, 0, 100, 0),
       referral_bonus_pln: clamp(s.referral_bonus_pln, 0, 100, 5),
+      sub_enabled: Boolean(s.sub_enabled),
+      sub_price_pln: clamp(s.sub_price_pln, 1, 500, 19),
+      sub_pages: Math.round(clamp(s.sub_pages, 1, 5000, 100)),
       min_topup_pln: Math.round(clamp(s.min_topup_pln, 2, 500, 10)),
       topup_options: options.length ? options : [20, 50, 100],
       updated_at: new Date().toISOString(),
     };
     let { error } = await sb.from("fk_billing_settings").update(patch).eq("id", 1);
-    if (error && /referral_bonus_pln/.test(error.message)) {
-      // referrals-vouchers.sql not run yet: save the rest.
-      const { referral_bonus_pln: _skip, ...rest } = patch;
-      void _skip;
+    if (error && /referral_bonus_pln|sub_enabled|sub_price_pln|sub_pages/.test(error.message)) {
+      // referrals-vouchers.sql or subscription.sql not run yet: save the rest.
+      const { referral_bonus_pln: _a, sub_enabled: _b, sub_price_pln: _c, sub_pages: _d, ...rest } = patch;
+      void [_a, _b, _c, _d];
       ({ error } = await sb.from("fk_billing_settings").update(rest).eq("id", 1));
     }
     if (error) return fail(error.message, 500);
