@@ -6,10 +6,12 @@ const ITEMS = [
   { href: "/panel", label: "Pulpit", icon: "🏠" },
   { href: "/panel/nowa", label: "Nowa kolorowanka", icon: "✨" },
   { href: "/panel/bajka", label: "Bajka", icon: "📖" },
+  { href: "/panel/booki", label: "Activity book", icon: "🧩" },
   { href: "/panel/zdjecia", label: "Z Twoich zdjęć", icon: "📸" },
   { href: "/panel/projekty", label: "Projekty", icon: "📚" },
   { href: "/panel/dzieci", label: "Dzieci", icon: "🧒" },
   { href: "/panel/style", label: "Style", icon: "🎨" },
+  { href: "/panel/portfel", label: "Portfel", icon: "👛" },
   { href: "/panel/ustawienia", label: "Ustawienia", icon: "⚙️" },
 ];
 

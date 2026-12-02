@@ -253,3 +253,21 @@ export async function heroFromPolish(pl: string): Promise<Hero> {
 
 /** Prompt line that puts the child's character into a picture. */
 export const heroInstruction = (hero: string) => `The main character in the picture is ${hero}; show this same child clearly, as a cute cartoon, taking part in the scene`;
+// ---------------------------------------------------------------- activity books
+
+/** Polish words with short crossword clues for an activity book on any theme. */
+export async function themeWords(theme: string, age: AgeGroup): Promise<{ word: string; clue: string }[]> {
+  if (!hasClaude()) return [];
+  try {
+    const out = await ask(
+      "słowa do łamigłówek",
+      "Tworzysz słowa do polskich łamigłówek dla dzieci (wykreślanki, krzyżówki). Każde słowo to jeden polski rzeczownik w mianowniku, bez spacji i myślników, 3–12 liter, z polskimi znakami gdzie trzeba. Podpowiedź to krótka zagadka (max 8 słów), która nie zawiera tego słowa. Wszystko musi być odpowiednie dla dzieci.",
+      [{ role: "user", content: `Temat: ${theme}\nOdbiorcy: ${AGE_GROUPS.find((a) => a.id === age)?.label}\nPodaj 24 różne słowa związane z tematem.` }],
+      z.object({ words: z.array(z.object({ word: z.string(), clue: z.string() })) }),
+    );
+    return out?.words ?? [];
+  } catch (e) {
+    console.error("themeWords", e);
+    return [];
+  }
+}

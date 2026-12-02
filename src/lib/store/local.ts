@@ -125,7 +125,7 @@ export class LocalStore implements Store {
       id: randomUUID(),
       project_id: projectId,
       user_id: this.userId,
-      status: "pending",
+      status: pg.status ?? "pending",
       image_path: null,
       error: null,
       created_at: now(),

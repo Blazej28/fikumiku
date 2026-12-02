@@ -104,7 +104,8 @@ export default async function Admin({ searchParams }: { searchParams: Promise<{ 
           <p className="text-sm font-bold text-grape">Superadmin</p>
           <h1 className="text-3xl font-black">Koszty AI · {monthName}</h1>
         </div>
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-2">
+          <Link className="btn-primary" href="/panel/admin/platnosci">👛 Płatności</Link>
           <Link className="btn-soft" href={`/panel/admin?m=${ym(prev)}`}>
             ← {prev.toLocaleDateString("pl-PL", { month: "long" })}
           </Link>

@@ -85,6 +85,10 @@ export default function KidStudio({ kid, gallery: initialGallery, artworks }: { 
     setCurrent(null);
     try {
       const res = await fetch(`/api/pages/${pageId}/generate`, { method: "POST" });
+      if (res.status === 402) {
+        say("Ojej, skończyły mi się kredki. Poproś mamę, żeby je doładowała, a od razu narysuję!");
+        return;
+      }
       const page: Page & { error?: string } = await res.json();
       if (!res.ok || page.status !== "done" || !page.image_path) throw new Error(page.error ?? "");
       const d = { pageId, image: page.image_path, title, named: current?.pageId === pageId ? current.named : false };

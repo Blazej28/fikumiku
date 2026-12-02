@@ -1,4 +1,5 @@
 import { withUser, json, fail } from "@/lib/api";
+import { requireFunds } from "@/lib/billing";
 import { heroInstruction, writeStory } from "@/lib/ai";
 import { defaultStyleFor, STYLES } from "@/lib/styles";
 import { setUsageMeta } from "@/lib/usage";
@@ -29,6 +30,7 @@ export const POST = withUser(async (req, { store }) => {
     }
   }
 
+  await requireFunds(count, () => store.isAdmin());
   setUsageMeta({ kid_id: kid?.id ?? null, kid_name: kid?.name ?? null });
   const starKid = Boolean(b.star_kid ?? fromKid);
   const story = await writeStory({ theme, count, age, kidName: kid?.name, starKid });

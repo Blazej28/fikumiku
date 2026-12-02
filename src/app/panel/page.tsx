@@ -15,6 +15,7 @@ export default async function Dashboard() {
 
   const tiles = [
     { href: "/panel/nowa", icon: "✨", title: "Nowa kolorowanka", text: "Książeczka z wieloma stronami albo pojedyncza strona", color: "bg-orange text-white" },
+    { href: "/panel/booki", icon: "🧩", title: "Activity book", text: "Łamigłówki, szlaczki i nauka pisania", color: "bg-mint text-white" },
     { href: "/dziecko", icon: "🎙️", title: "Tryb dziecka", text: "Dziecko mówi, Fiku rysuje", color: "bg-grape text-white" },
     { href: "/panel/dzieci", icon: "🧒", title: "Profile dzieci", text: `${kids.length} ${kids.length === 1 ? "profil" : kids.length > 1 && kids.length < 5 ? "profile" : "profili"}`, color: "bg-paper" },
     { href: "/panel/style", icon: "🎨", title: "Biblioteka stylów", text: `${STYLES.length} stylów`, color: "bg-paper" },
@@ -33,7 +34,7 @@ export default async function Dashboard() {
         <div className="hidden sm:block"><Fiku size={90} /></div>
       </div>
 
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
         {tiles.map((t) => (
           <Link key={t.href} href={t.href} className={`card p-5 transition hover:-translate-y-0.5 ${t.color}`}>
             <div className="text-3xl">{t.icon}</div>

@@ -1,6 +1,7 @@
 import { withUser, json, fail } from "@/lib/api";
 import { randomUUID } from "crypto";
 import { planScenes } from "@/lib/ai";
+import { requireFunds } from "@/lib/billing";
 import { refitLineArt } from "@/lib/images/process";
 import type { PageFormat } from "@/lib/types";
 
@@ -66,6 +67,7 @@ export const POST = withUser<{ id: string }>(async (req, { store }, { id }) => {
 
   if (b.action === "add_pages") {
     const count = Math.max(1, Math.min(20, Number(b.count) || 1));
+    await requireFunds(count, () => store.isAdmin());
     const scene = String(b.scene ?? "").trim().slice(0, 500);
     // Photo books have no real theme ("zdjęcie"), so a new page needs the parent's own description.
     if (!scene && project.source === "mail") return fail("Napisz, co ma być na nowej stronie, np. „kotek na kocyku”.");

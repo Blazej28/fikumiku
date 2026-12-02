@@ -3,6 +3,7 @@ import { cleanName } from "@/lib/images/nameBanner";
 import { withUser, json, fail } from "@/lib/api";
 import { planScenes } from "@/lib/ai";
 import { getStyle, STYLES } from "@/lib/styles";
+import { requireFunds } from "@/lib/billing";
 import { AGE_GROUPS, FORMATS, type AgeGroup, type PageFormat } from "@/lib/types";
 
 export const maxDuration = 60;
@@ -22,6 +23,7 @@ export const POST = withUser(async (req, { store }) => {
   const format = (FORMATS.some((f) => f.id === b.format) ? b.format : "a4") as PageFormat;
   const styleId = STYLES.some((s) => s.id === b.style_id) ? b.style_id : getStyle("").id;
   const count = Math.max(1, Math.min(50, Number(b.page_count) || 1));
+  await requireFunds(count, () => store.isAdmin());
   const instructions = String(b.instructions ?? "").slice(0, 1000);
 
   // Pages the parent described one by one (may be fewer than count).
