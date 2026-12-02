@@ -100,7 +100,7 @@ export default function SettingsForm({ initial, avgImageCostUsd }: { initial: Bi
         Kolorowanka: koszt AI <b>{zl(preview.cost)}</b> → mama płaci <b>{zl(preview.price)}</b> brutto → po VAT i prowizji zostaje Ci{" "}
         <b>{zl(preview.profit)}</b> zysku ({preview.marginReal.toFixed(0)}% ceny netto).
         <br />
-        Przykład: prezent za <b>$10</b> = <b>{zl(preview.giftPln)}</b> = <b>{preview.giftPages} kredek</b> (kolorowanek). Koszt AI dla Ciebie: ok.{" "}
+        Przykład: prezent za <b>$10</b> = <b>{zl(preview.giftPln).replace("zł", "kredek")}</b> (1 kredka = 1 zł) ≈ <b>{preview.giftPages} kolorowanek</b>. Koszt AI dla Ciebie: ok.{" "}
         <b>${preview.giftCostUsd.toFixed(2)}</b>.
         <br />
         Activity book: strona z zadaniami kosztuje mamę <b>{zl(preview.puzzle)}</b> (Ciebie nic, bo zadania układa kod), np. 20 stron = <b>{zl(preview.puzzle * 20)}</b>.

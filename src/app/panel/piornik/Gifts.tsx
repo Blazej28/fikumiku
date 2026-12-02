@@ -22,7 +22,7 @@ export function Referral({ link, bonus, rewarded }: { link: string; bonus: numbe
     <div className="card grid gap-3 p-6">
       <h2 className="text-lg font-black">💌 Poleć Fikumiku znajomej mamie</h2>
       <p className="text-sm text-muted">
-        Wyślij jej swój link. Kiedy założy konto i pierwszy raz doładuje portfel, <b className="text-ink">obie dostaniecie po {bonus} zł</b>.
+        Wyślij jej swój link. Kiedy założy konto i pierwszy raz doładuje piórnik, <b className="text-ink">obie dostaniecie po {bonus} kredek</b>.
         {rewarded > 0 && <> Do tej pory poleciłaś {rewarded} {rewarded === 1 ? "mamę" : "mamy"}. Dziękujemy!</>}
       </p>
       <div className="flex flex-wrap gap-2">
@@ -56,7 +56,7 @@ export function Vouchers({ canBuy, bought, initialCode }: { canBuy: boolean; bou
     const res = await fetch("/api/vouchers/redeem", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ code }) });
     const data = await res.json();
     if (!res.ok) return setRedeemMsg({ ok: false, text: data.error });
-    setRedeemMsg({ ok: true, text: `Bon dodany: +${data.amount} zł w portfelu 🎉` });
+    setRedeemMsg({ ok: true, text: `Bon dodany: +${data.amount} kredek w piórniku 🎉` });
     setCode("");
     router.refresh();
   }
@@ -78,7 +78,7 @@ export function Vouchers({ canBuy, bought, initialCode }: { canBuy: boolean; bou
     <div className="grid gap-4 sm:grid-cols-2">
       <form onSubmit={redeem} className="card grid content-start gap-3 p-6">
         <h2 className="text-lg font-black">🎟️ Masz bon?</h2>
-        <p className="text-sm text-muted">Wpisz kod z maila, a kwota trafi do Twojego portfela.</p>
+        <p className="text-sm text-muted">Wpisz kod z maila, a kredki trafią do Twojego piórnika.</p>
         <input className="input font-bold uppercase tracking-wider" value={code} onChange={(e) => setCode(e.target.value)} placeholder="FIKU-XXXX-XXXX" required />
         {redeemMsg && <p className={`rounded-2xl px-4 py-2 text-sm font-bold ${redeemMsg.ok ? "bg-mint-soft" : "bg-berry/10 text-berry"}`}>{redeemMsg.text}</p>}
         <button className="btn-soft justify-self-start">Odbierz bon</button>

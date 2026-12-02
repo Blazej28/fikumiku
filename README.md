@@ -46,9 +46,9 @@ Każde narysowanie kolorowanki i każda rozmowa z Fiku zapisuje się w tabeli `f
 Panel: `/panel/admin`. Dostęp mają adresy z tabeli `fk_admins` (dodaj w SQL Editor:
 `insert into public.fk_admins (email) values ('twoj@email.pl');`). Schemat: `supabase/usage.sql`.
 
-## Płatności: portfel prepaid
+## Płatności: piórnik z kredkami (prepaid)
 
-Mama doładowuje portfel (BLIK, Przelewy24, karta przez Stripe Checkout), a każda kolorowanka i rozmowa z Fiku
+Mama kupuje kredki do piórnika (`/panel/piornik`; 1 kredka = 1 kolorowanka; BLIK, Przelewy24, karta przez Stripe Checkout), a każda kolorowanka i rozmowa z Fiku
 pobiera z niego opłatę. Cena = prawdziwy koszt AI z licznika × kurs ÷ (1 − marża) ÷ (1 − prowizja) × VAT
 (albo stała cena kolorowanki). Wszystko ustawia superadmin w `/panel/admin/platnosci`; tam też włącza płatności
 (domyślnie wyłączone: nic nie jest pobierane ani blokowane).
@@ -56,11 +56,11 @@ pobiera z niego opłatę. Cena = prawdziwy koszt AI z licznika × kurs ÷ (1 −
 - Schemat: `supabase/billing.sql` (uruchom po `usage.sql`). Opłatę pobiera trigger na `fk_usage`, więc każde
   wywołanie AI (panel, tryb dziecka, zdjęcia mailem) jest rozliczane dokładnie raz. Superadmin nie płaci;
   wybrane konta można oznaczyć „bez opłat”.
-- Gdy brakuje środków: panel pokazuje komunikat z linkiem do Portfela, Fiku mówi dziecku, że skończyły się kredki,
+- Gdy brakuje środków: panel pokazuje komunikat z linkiem do Piórnika, Fiku mówi dziecku, że skończyły się kredki,
   a na zdjęcie przysłane mailem przychodzi odpowiedź z prośbą o doładowanie.
 - Stripe: `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET` (webhook `/api/billing/webhook`, zdarzenia
   `checkout.session.completed` i `checkout.session.async_payment_succeeded`). BLIK i Przelewy24 włącza się w
-  Stripe Dashboard → Settings → Payment methods. Wpłata trafia do portfela dopiero po potwierdzeniu przez webhook.
+  Stripe Dashboard → Settings → Payment methods. Wpłata trafia do piórnika dopiero po potwierdzeniu przez webhook.
 
 ## Okazje i pakiety
 

@@ -34,13 +34,13 @@ async function voucherPaid(s: Stripe.Checkout.Session): Promise<boolean> {
   try {
     await sendMail(v.recipient_email, `🎁 ${v.from_name} podarował(a) Ci bon do Fikumiku`, voucherMailHtml({
       from: v.from_name, name: v.recipient_name, amount: Number(v.amount_pln), code: v.code, message: v.message,
-      link: `${SITE}/panel/portfel?kod=${encodeURIComponent(v.code)}`,
+      link: `${SITE}/panel/piornik?kod=${encodeURIComponent(v.code)}`,
     }));
     if (s.customer_details?.email) {
       await sendMail(s.customer_details.email, "Bon Fikumiku wysłany", voucherSentHtml(v.from_name, { amount: Number(v.amount_pln), to: v.recipient_email, code: v.code }));
     }
   } catch (e) {
-    console.error("voucher mail", e); // the code is still in the buyer's Portfel
+    console.error("voucher mail", e); // the code is still in the buyer's Piórnik
   }
   return true;
 }
@@ -67,7 +67,7 @@ export async function POST(req: Request) {
         uid: userId,
         amount,
         ref_: s.id,
-        note_: `Doładowanie ${amount.toFixed(2).replace(".", ",")} zł`,
+        note_: `Doładowanie kredek (${amount.toFixed(2).replace(".", ",")} zł)`,
       });
       if (error) {
         console.error("wallet credit", error);

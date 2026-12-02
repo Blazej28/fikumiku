@@ -29,7 +29,7 @@ const GROUPS = [
 const difficultyFor = (age: AgeGroup): Difficulty => (age === "maluch" || age === "przedszkolak" ? "latwy" : age === "szkolny" ? "sredni" : "trudny");
 const plural = (n: number) => (n === 1 ? "strona" : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 10 || n % 100 >= 20) ? "strony" : "stron");
 
-const zl = (v: number) => `${v.toLocaleString("pl-PL", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} zł`;
+const zl = (v: number) => `${v.toLocaleString("pl-PL", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} kredki`;
 
 export default function BookCreator({ kids, initialKid, pagePrice }: { kids: Kid[]; initialKid?: string; pagePrice: number | null }) {
   const router = useRouter();

@@ -73,7 +73,7 @@ export default function LoginForm() {
   return (
     <div className="card p-6 sm:p-8">
       {params.get("polecenie") && (
-        <p className="mb-4 rounded-2xl bg-mint-soft px-4 py-3 text-sm font-bold">🎁 Znajoma poleciła Ci Fikumiku. Po pierwszym doładowaniu portfela obie dostaniecie bonus.</p>
+        <p className="mb-4 rounded-2xl bg-mint-soft px-4 py-3 text-sm font-bold">🎁 Znajoma poleciła Ci Fikumiku. Po pierwszym doładowaniu piórnika obie dostaniecie bonus.</p>
       )}
       <div className="mb-6 grid grid-cols-2 rounded-full bg-cream p-1 font-bold">
         {["Logowanie", "Nowe konto"].map((label, i) => (
