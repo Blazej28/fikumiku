@@ -66,7 +66,10 @@ export default async function Home() {
         </ul>
       </section>
 
-      <footer className="border-t border-line py-6 text-sm text-muted">© {new Date().getFullYear()} Fikumiku</footer>
+      <footer className="flex flex-wrap justify-between gap-3 border-t border-line py-6 text-sm text-muted">
+        <span>© {new Date().getFullYear()} Fikumiku · V TASK sp. z o.o.</span>
+        <Link href="/o-nas" className="font-bold hover:text-grape">O nas</Link>
+      </footer>
     </main>
   );
 }
