@@ -121,29 +121,6 @@ export function kredki(n: number) {
   return `${r} ${word}`;
 }
 
-export interface UsageSummary {
-  week: number;
-  month: number;
-  total: number;
-}
-
-/** Kredki used (charges) this week (from Monday), this month and in total. */
-export async function usageSummary(sb: SupabaseClient, userId: string): Promise<UsageSummary> {
-  const { data } = await sb.from("fk_wallet_tx").select("amount_pln, created_at").eq("user_id", userId).eq("kind", "charge").limit(100000);
-  const now = new Date();
-  const month = new Date(now.getFullYear(), now.getMonth(), 1);
-  const week = new Date(now.getFullYear(), now.getMonth(), now.getDate() - ((now.getDay() + 6) % 7));
-  const out = { week: 0, month: 0, total: 0 };
-  for (const t of (data ?? []) as { amount_pln: number; created_at: string }[]) {
-    const used = -Number(t.amount_pln);
-    const at = new Date(t.created_at);
-    out.total += used;
-    if (at >= month) out.month += used;
-    if (at >= week) out.week += used;
-  }
-  return out;
-}
-
 export const zl = (v: number, digits = 2) =>
   `${v.toLocaleString("pl-PL", { minimumFractionDigits: digits, maximumFractionDigits: digits })} zł`;
 
