@@ -1,16 +1,27 @@
 import "server-only";
 import Anthropic from "@anthropic-ai/sdk";
 import { zodOutputFormat } from "@anthropic-ai/sdk/helpers/zod";
+import OpenAI from "openai";
+import { zodResponseFormat } from "openai/helpers/zod";
 import { z } from "zod";
-import { config, hasClaude } from "./config";
+import { config, hasTextAI, textProvider } from "./config";
 import { AGE_GROUPS, type AgeGroup } from "./types";
-import { claudeCost } from "./pricing";
+import { claudeCost, openaiTextCost } from "./pricing";
 import { trackUsage } from "./usage";
 
 let client: Anthropic | null = null;
 const claude = () => (client ??= new Anthropic());
+let oaClient: OpenAI | null = null;
+const openai = () => (oaClient ??= new OpenAI());
 
-async function ask<T extends z.ZodType>(purpose: string, system: string, messages: Anthropic.MessageParam[], schema: T): Promise<z.infer<T> | null> {
+type Msg = { role: "user" | "assistant"; content: string };
+
+/** One structured answer from the configured text model (Claude or OpenAI). */
+async function ask<T extends z.ZodType>(purpose: string, system: string, messages: Msg[], schema: T): Promise<z.infer<T> | null> {
+  return textProvider() === "openai" ? askOpenAI(purpose, system, messages, schema) : askClaude(purpose, system, messages, schema);
+}
+
+async function askClaude<T extends z.ZodType>(purpose: string, system: string, messages: Msg[], schema: T): Promise<z.infer<T> | null> {
   const res = await claude().messages.parse({
     model: config.claudeModel,
     max_tokens: 4000,
@@ -32,6 +43,31 @@ async function ask<T extends z.ZodType>(purpose: string, system: string, message
   return res.parsed_output ?? null;
 }
 
+async function askOpenAI<T extends z.ZodType>(purpose: string, system: string, messages: Msg[], schema: T): Promise<z.infer<T> | null> {
+  const model = config.openaiTextModel;
+  const res = await openai().chat.completions.parse({
+    model,
+    messages: [{ role: "system", content: system }, ...messages],
+    response_format: zodResponseFormat(schema, "answer"),
+    max_completion_tokens: 2000,
+  });
+  const input = res.usage?.prompt_tokens ?? 0;
+  const cached = res.usage?.prompt_tokens_details?.cached_tokens ?? 0;
+  const output = res.usage?.completion_tokens ?? 0;
+  await trackUsage({
+    kind: "text",
+    provider: "openai",
+    model,
+    purpose,
+    input_tokens: input,
+    output_tokens: output,
+    cost_usd: openaiTextCost(model, input, cached, output),
+  });
+  const msg = res.choices[0]?.message;
+  if (!msg || msg.refusal) return null;
+  return (msg.parsed as z.infer<T> | null) ?? null;
+}
+
 // ---------------------------------------------------------------- scenes
 
 const VARIATIONS = [
@@ -47,7 +83,7 @@ export interface Scene {
 
 /** Plans `count` different pages for a series about one theme. */
 export async function planScenes(theme: string, count: number, age: AgeGroup, instructions: string): Promise<Scene[]> {
-  if (hasClaude()) {
+  if (hasTextAI()) {
     try {
       const out = await ask(
         "plan",
@@ -73,7 +109,7 @@ export async function planScenes(theme: string, count: number, age: AgeGroup, in
 
 /** Translates one Polish page description into an English image prompt. */
 export async function sceneToEnglish(scene: string): Promise<string> {
-  if (!hasClaude()) return scene;
+  if (!hasTextAI()) return scene;
   try {
     const out = await ask(
       "tłumaczenie",
@@ -106,7 +142,7 @@ const AssistantSchema = z.object({
 
 export async function assistantTurn(kid: { name: string; age_group: AgeGroup }, history: { role: "user" | "assistant"; text: string }[]): Promise<AssistantReply> {
   const last = history.filter((m) => m.role === "user").at(-1)?.text.trim() ?? "";
-  if (!hasClaude()) return simpleAssistant(kid.name, last);
+  if (!hasTextAI()) return simpleAssistant(kid.name, last);
 
   const age = AGE_GROUPS.find((a) => a.id === kid.age_group)?.label ?? "";
   const system = `Jesteś Fiku – wesoły, mały ołówek-stworek z aplikacji Fikumiku. Rozmawiasz głosem z dzieckiem o imieniu ${kid.name} (grupa wiekowa: ${age}) i rysujesz dla niego kolorowanki.
