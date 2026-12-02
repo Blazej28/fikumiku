@@ -1,8 +1,8 @@
 import Link from "next/link";
-import { billingAvailable, getSettings, kredki, myWallet, usageSummary } from "@/lib/billing";
+import { billingAvailable, getSettings, kredki, myWallet } from "@/lib/billing";
 import { supabaseServer } from "@/lib/supabase/server";
 
-// Sidebar counter. Test phase (no blocking): kredki used this month.
+// Sidebar counter. Spending is never shown to moms (only what is left).
 // Prepaid phase (blocking on): kredki left in the piórnik. 1 kredka = 1 zł.
 export default async function CreditsBadge({ isAdmin }: { isAdmin: boolean }) {
   if (!billingAvailable()) return null;
@@ -13,18 +13,10 @@ export default async function CreditsBadge({ isAdmin }: { isAdmin: boolean }) {
   const unlimited = isAdmin || wallet?.free;
 
   if (!settings.blocking || unlimited) {
-    const used = wallet ? await usageSummary(sb, wallet.user_id) : null;
     return (
       <Link href="/panel/piornik" className="card block px-4 py-3 transition hover:-translate-y-0.5">
         <p className="text-xs font-bold text-muted">Twój piórnik</p>
-        {used ? (
-          <>
-            <p className="text-xl font-black">🖍️ {kredki(used.month)}</p>
-            <p className="text-xs text-muted">zużyte w tym miesiącu</p>
-          </>
-        ) : (
-          <p className="text-xl font-black">🖍️ bez limitu</p>
-        )}
+        <p className="text-xl font-black">🖍️ bez limitu</p>
       </Link>
     );
   }

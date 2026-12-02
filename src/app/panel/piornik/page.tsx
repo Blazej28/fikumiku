@@ -1,5 +1,5 @@
 import { requireUser } from "@/lib/auth";
-import { billingAvailable, getSettings, kredki, myWallet, pagePrice, usageSummary, type WalletTx } from "@/lib/billing";
+import { billingAvailable, getSettings, kredki, myWallet, pagePrice, type WalletTx } from "@/lib/billing";
 import { stripeReady } from "@/lib/stripe";
 import { supabaseServer } from "@/lib/supabase/server";
 import TopUp from "./TopUp";
@@ -11,19 +11,9 @@ export const dynamic = "force-dynamic";
 
 const KIND: Record<WalletTx["kind"], string> = { topup: "💳", charge: "🖍️", bonus: "🎁", adjust: "✏️", refund: "↩️" };
 
-// Kredki are Fikumiku's tokens: 1 kredka = 1 zł. In the test phase the piórnik
-// shows how many were used; once blocking is on it also shows what is left.
+// Kredki are Fikumiku's tokens: 1 kredka = 1 zł. Moms see only what is left and
+// what came in (gifts, top-ups); spending is visible only to the superadmin.
 const num = (n: number) => n.toLocaleString("pl-PL", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-
-function Stat({ label, value, strong = false }: { label: string; value: number; strong?: boolean }) {
-  return (
-    <div className={`card p-5 ${strong ? "bg-grape-soft" : ""}`}>
-      <p className="text-sm font-bold text-muted">{label}</p>
-      <p className="mt-1 text-3xl font-black">🖍️ {num(value)}</p>
-      <p className="text-sm text-muted">kredek</p>
-    </div>
-  );
-}
 
 export default async function Pencilcase({ searchParams }: { searchParams: Promise<{ wplata?: string; bon?: string; kod?: string; abonament?: string }> }) {
   const user = await requireUser();
@@ -40,10 +30,9 @@ export default async function Pencilcase({ searchParams }: { searchParams: Promi
   }
 
   const sb = await supabaseServer();
-  const [wallet, used, { data }] = await Promise.all([
+  const [wallet, { data }] = await Promise.all([
     myWallet(sb),
-    usageSummary(sb, user.id),
-    sb.from("fk_wallet_tx").select("*").eq("user_id", user.id).order("created_at", { ascending: false }).limit(60),
+    sb.from("fk_wallet_tx").select("*").eq("user_id", user.id).neq("kind", "charge").order("created_at", { ascending: false }).limit(60),
   ]);
   const history = (data ?? []) as WalletTx[];
   // Gifts: tables from referrals-vouchers.sql (empty lists until it is run).
@@ -72,16 +61,6 @@ export default async function Pencilcase({ searchParams }: { searchParams: Promi
           <p className={`mt-1 text-4xl font-black ${left < 1 ? "text-berry" : ""}`}>🖍️ {kredki(left)}</p>
         </div>
       )}
-
-      <div>
-        <h2 className="mb-3 text-lg font-black">Zużyte kredki</h2>
-        <div className="grid gap-4 sm:grid-cols-3">
-          <Stat label="W tym tygodniu" value={used.week} />
-          <Stat label="W tym miesiącu" value={used.month} strong />
-          <Stat label="Od początku" value={used.total} />
-        </div>
-        {!prepaid && <p className="mt-3 text-sm font-bold text-grape">Wersja testowa: rysujecie bez limitu, a piórnik pokazuje, ile kredek zużyliście.</p>}
-      </div>
 
       <div className="card p-6">
         <p className="text-sm font-bold text-muted">Jak to działa</p>
