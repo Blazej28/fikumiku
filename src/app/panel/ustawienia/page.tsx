@@ -1,3 +1,4 @@
+import { TTS_MODEL, TTS_VOICE, ttsReady } from "@/lib/tts";
 import { config, hasTextAI, imageProviderReady, supabaseEnabled, textModel, textProvider } from "@/lib/config";
 import { getStore, requireUser } from "@/lib/auth";
 
@@ -30,7 +31,15 @@ export default async function Settings() {
         <Row ok={supabaseEnabled()} title="Konta i baza danych" text={supabaseEnabled() ? "Supabase: konta, projekty i obrazki są zapisane w chmurze." : "Tryb próbny: dane są zapisywane lokalnie na serwerze. Do publikacji potrzebny jest Supabase."} />
         <Row ok={config.imageProvider !== "demo" && imageProviderReady()} title="Rysowanie kolorowanek" text={isAdmin ? `Model: ${provider}${imageProviderReady() ? "" : " – brakuje klucza API"}.` : imageProviderReady() ? "Fiku rysuje kolorowanki." : "Rysowanie jest chwilowo niedostępne."} />
         <Row ok={hasTextAI()} title="Rozmowa z Fiku" text={hasTextAI() ? (isAdmin ? `${textProvider() === "openai" ? "OpenAI" : "Claude"} (${textModel()}) prowadzi rozmowę i planuje strony książeczek.` : "Fiku rozmawia z dzieckiem i planuje strony książeczek.") : "Bez modelu językowego Fiku rysuje dokładnie to, co dziecko powie, a strony książeczki są prostymi wariantami tematu."} />
-        <Row ok title="Głos" text="Rozpoznawanie mowy i czytanie odpowiedzi działa w przeglądarce (najlepiej Chrome, Edge lub Safari), bez dodatkowych kosztów." />
+        <Row
+          ok
+          title="Głos"
+          text={
+            ttsReady()
+              ? `Fiku mówi ciepłym, łagodnym głosem${isAdmin ? ` (OpenAI ${TTS_MODEL}, głos „${TTS_VOICE}”, zmiana: TTS_VOICE w Vercel)` : ""}. Mowę dziecka rozpoznaje przeglądarka (najlepiej Chrome, Edge lub Safari).`
+              : "Rozpoznawanie mowy i czytanie odpowiedzi działa w przeglądarce (najlepiej Chrome, Edge lub Safari), bez dodatkowych kosztów."
+          }
+        />
       </div>
     </div>
   );
