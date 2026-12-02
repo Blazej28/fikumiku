@@ -1,3 +1,4 @@
+import { LegalFooter } from "@/components/LegalPage";
 import Link from "next/link";
 import Fiku from "@/components/Fiku";
 import Logo from "@/components/Logo";
@@ -87,7 +88,7 @@ export default function About() {
         </div>
       </section>
 
-      <footer className="border-t border-line py-6 text-sm text-muted">© {new Date().getFullYear()} Fikumiku · V TASK sp. z o.o.</footer>
+      <LegalFooter />
     </main>
   );
 }

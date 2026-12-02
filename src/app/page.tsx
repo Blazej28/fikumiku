@@ -1,3 +1,4 @@
+import { LegalFooter } from "@/components/LegalPage";
 import Link from "next/link";
 import Fiku from "@/components/Fiku";
 import Logo from "@/components/Logo";
@@ -65,11 +66,7 @@ export default async function Home() {
           <li>✅ Bezpieczne rozmowy: Fiku rysuje tylko miłe rzeczy</li>
         </ul>
       </section>
-
-      <footer className="flex flex-wrap justify-between gap-3 border-t border-line py-6 text-sm text-muted">
-        <span>© {new Date().getFullYear()} Fikumiku · V TASK sp. z o.o.</span>
-        <Link href="/o-nas" className="font-bold hover:text-grape">O nas</Link>
-      </footer>
+      <LegalFooter />
     </main>
   );
 }
