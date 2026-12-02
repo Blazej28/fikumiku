@@ -1,8 +1,9 @@
-import type { Kid, Page, Project } from "../types";
+import type { Kid, Page, Project, Usage } from "../types";
 
 export type NewKid = Pick<Kid, "name" | "age_group" | "avatar" | "color" | "daily_limit">;
 export type NewProject = Omit<Project, "id" | "user_id" | "created_at">;
 export type NewPage = Pick<Page, "position" | "scene" | "prompt_en">;
+export type NewUsage = Omit<Usage, "id" | "user_id" | "user_email" | "created_at">;
 
 // All methods are scoped to the logged-in user.
 export interface Store {
@@ -28,4 +29,9 @@ export interface Store {
   putImage(path: string, data: Buffer): Promise<void>;
   getImage(path: string): Promise<Buffer | null>;
   deleteImages(paths: string[]): Promise<void>;
+
+  logUsage(u: NewUsage, userEmail: string): Promise<void>;
+  /** Superadmin sees every family's usage; everyone else only their own. */
+  isAdmin(): Promise<boolean>;
+  listUsage(since: Date): Promise<Usage[]>;
 }

@@ -4,17 +4,29 @@ import { zodOutputFormat } from "@anthropic-ai/sdk/helpers/zod";
 import { z } from "zod";
 import { config, hasClaude } from "./config";
 import { AGE_GROUPS, type AgeGroup } from "./types";
+import { claudeCost } from "./pricing";
+import { trackUsage } from "./usage";
 
 let client: Anthropic | null = null;
 const claude = () => (client ??= new Anthropic());
 
-async function ask<T extends z.ZodType>(system: string, messages: Anthropic.MessageParam[], schema: T): Promise<z.infer<T> | null> {
+async function ask<T extends z.ZodType>(purpose: string, system: string, messages: Anthropic.MessageParam[], schema: T): Promise<z.infer<T> | null> {
   const res = await claude().messages.parse({
     model: config.claudeModel,
     max_tokens: 4000,
     system,
     output_config: { effort: "low", format: zodOutputFormat(schema) },
     messages,
+  });
+  const inTok = res.usage.input_tokens + (res.usage.cache_read_input_tokens ?? 0) + (res.usage.cache_creation_input_tokens ?? 0);
+  await trackUsage({
+    kind: "text",
+    provider: "anthropic",
+    model: config.claudeModel,
+    purpose,
+    input_tokens: inTok,
+    output_tokens: res.usage.output_tokens,
+    cost_usd: claudeCost(config.claudeModel, inTok, res.usage.output_tokens),
   });
   if (res.stop_reason === "refusal") return null;
   return res.parsed_output ?? null;
@@ -38,6 +50,7 @@ export async function planScenes(theme: string, count: number, age: AgeGroup, in
   if (hasClaude()) {
     try {
       const out = await ask(
+        "plan",
         "You plan coloring books. Each page must show a different, simple, drawable scene about the theme, suitable for the audience. Never put text in the scenes. Keep every scene wholesome.",
         [
           {
@@ -63,6 +76,7 @@ export async function sceneToEnglish(scene: string): Promise<string> {
   if (!hasClaude()) return scene;
   try {
     const out = await ask(
+      "tłumaczenie",
       "Translate the coloring page scene into a short English description for an image model (max 30 words). Keep it wholesome. Never add text or letters to the scene.",
       [{ role: "user", content: scene }],
       z.object({ en: z.string() }),
@@ -107,6 +121,7 @@ Zasady:
 
   try {
     const out = await ask(
+      "rozmowa z Fiku",
       system,
       history.slice(-12).map((m) => ({ role: m.role, content: m.text || "…" })),
       AssistantSchema,

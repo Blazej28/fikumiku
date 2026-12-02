@@ -2,6 +2,8 @@ import "server-only";
 import OpenAI from "openai";
 import { config } from "../config";
 import { demoDrawing } from "./demo";
+import { openaiImageCost, replicateImageCost } from "../pricing";
+import { trackUsage } from "../usage";
 
 export interface GenerateInput {
   prompt: string;
@@ -30,6 +32,15 @@ async function openaiImage({ prompt, portrait }: GenerateInput): Promise<Buffer>
     quality: "medium",
     n: 1,
   });
+  await trackUsage({
+    kind: "image",
+    provider: "openai",
+    model: config.openaiImageModel,
+    purpose: "kolorowanka",
+    input_tokens: res.usage?.input_tokens ?? 0,
+    output_tokens: res.usage?.output_tokens ?? 0,
+    cost_usd: openaiImageCost(res.usage),
+  });
   const b64 = res.data?.[0]?.b64_json;
   if (!b64) throw new Error("Model nie zwrócił obrazka.");
   return Buffer.from(b64, "base64");
@@ -49,6 +60,15 @@ async function replicateImage({ prompt, portrait }: GenerateInput): Promise<Buff
   if (json.error) throw new Error(json.error);
   const url = Array.isArray(json.output) ? json.output[0] : json.output;
   if (!url) throw new Error("Replicate nie zdążył wygenerować obrazka, spróbuj ponownie.");
+  await trackUsage({
+    kind: "image",
+    provider: "replicate",
+    model: config.replicateModel,
+    purpose: "kolorowanka",
+    input_tokens: 0,
+    output_tokens: 0,
+    cost_usd: replicateImageCost(),
+  });
   const img = await fetch(url);
   return Buffer.from(await img.arrayBuffer());
 }

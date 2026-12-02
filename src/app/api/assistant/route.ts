@@ -2,6 +2,7 @@ import { withUser, json, fail } from "@/lib/api";
 import { assistantTurn } from "@/lib/ai";
 import { defaultStyleFor } from "@/lib/styles";
 import { imageProviderReady } from "@/lib/config";
+import { setUsageMeta } from "@/lib/usage";
 
 export const maxDuration = 60;
 
@@ -11,6 +12,7 @@ export const POST = withUser(async (req, { store }) => {
   const b = await req.json();
   const kid = await store.getKid(String(b.kid_id ?? ""));
   if (!kid) return fail("Nie ma takiego dziecka.", 404);
+  setUsageMeta({ kid_id: kid.id, kid_name: kid.name });
   const history = (Array.isArray(b.history) ? b.history : [])
     .filter((m: { role?: string; text?: unknown }) => (m.role === "user" || m.role === "assistant") && typeof m.text === "string")
     .map((m: { role: "user" | "assistant"; text: string }) => ({ role: m.role, text: m.text.slice(0, 500) }))

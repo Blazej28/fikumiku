@@ -11,11 +11,12 @@ const ITEMS = [
   { href: "/panel/ustawienia", label: "Ustawienia", icon: "⚙️" },
 ];
 
-export default function PanelNav() {
+export default function PanelNav({ isAdmin = false }: { isAdmin?: boolean }) {
   const path = usePathname();
+  const items = isAdmin ? [...ITEMS, { href: "/panel/admin", label: "Superadmin", icon: "📊" }] : ITEMS;
   return (
     <nav className="flex gap-1 overflow-x-auto md:flex-col">
-      {ITEMS.map((it) => {
+      {items.map((it) => {
         const active = it.href === "/panel" ? path === "/panel" : path.startsWith(it.href);
         return (
           <Link

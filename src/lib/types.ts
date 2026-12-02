@@ -67,3 +67,21 @@ export const FORMATS: { id: PageFormat; label: string; widthIn: number; heightIn
   { id: "letter", label: "8,5×11 cala (Letter / KDP)", widthIn: 8.5, heightIn: 11 },
   { id: "square", label: "8,5×8,5 cala (kwadrat)", widthIn: 8.5, heightIn: 8.5 },
 ];
+
+export interface Usage {
+  id: string;
+  user_id: string;
+  user_email: string;
+  kid_id: string | null;
+  kid_name: string | null;
+  project_id: string | null;
+  page_id: string | null;
+  kind: "image" | "text";
+  provider: string;
+  model: string;
+  purpose: string;
+  input_tokens: number;
+  output_tokens: number;
+  cost_usd: number;
+  created_at: string;
+}
