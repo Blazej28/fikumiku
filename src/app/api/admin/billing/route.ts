@@ -33,6 +33,7 @@ export const POST = withUser(async (req, { store }) => {
       fee_percent: clamp(s.fee_percent, 0, 20, 2.5),
       page_price_pln: pagePrice ? clamp(pagePrice, 0.01, 100, 0.3) : null,
       est_image_cost_usd: clamp(s.est_image_cost_usd, 0.0001, 5, 0.035),
+      puzzle_price_percent: clamp(s.puzzle_price_percent, 0, 200, 50),
       signup_bonus_pln: clamp(s.signup_bonus_pln, 0, 100, 0),
       referral_bonus_pln: clamp(s.referral_bonus_pln, 0, 100, 5),
       sub_enabled: Boolean(s.sub_enabled),
@@ -42,14 +43,24 @@ export const POST = withUser(async (req, { store }) => {
       topup_options: options.length ? options : [20, 50, 100],
       updated_at: new Date().toISOString(),
     };
-    let { error } = await sb.from("fk_billing_settings").update(patch).eq("id", 1);
-    if (error && /referral_bonus_pln|sub_enabled|sub_price_pln|sub_pages/.test(error.message)) {
-      // referrals-vouchers.sql or subscription.sql not run yet: save the rest.
-      const { referral_bonus_pln: _a, sub_enabled: _b, sub_price_pln: _c, sub_pages: _d, ...rest } = patch;
-      void [_a, _b, _c, _d];
-      ({ error } = await sb.from("fk_billing_settings").update(rest).eq("id", 1));
+    // Columns from later SQL files (activity-books-billing.sql, referrals-vouchers.sql, subscription.sql) may be missing: save the rest.
+    const optional = ["puzzle_price_percent", "referral_bonus_pln", "sub_enabled", "sub_price_pln", "sub_pages"] as const;
+    let row: Record<string, unknown> = patch;
+    const skipped: string[] = [];
+    let { error } = await sb.from("fk_billing_settings").update(row).eq("id", 1);
+    for (let i = 0; error && i < optional.length; i++) {
+      const col = optional.find((c) => c in row && error!.message.includes(c));
+      if (!col) break;
+      const { [col]: _skip, ...rest } = row;
+      void _skip;
+      row = rest;
+      skipped.push(col);
+      ({ error } = await sb.from("fk_billing_settings").update(row).eq("id", 1));
     }
     if (error) return fail(error.message, 500);
+    if (skipped.includes("puzzle_price_percent")) {
+      return json({ ok: true, warning: "Zapisane, ale cena activity booków wymaga uruchomienia supabase/activity-books-billing.sql." });
+    }
     return json({ ok: true });
   }
 

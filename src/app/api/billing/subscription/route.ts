@@ -32,8 +32,8 @@ export const POST = withUser(async (req, { user }) => {
     ],
     metadata: meta,
     subscription_data: { metadata: meta },
-    success_url: `${origin}/panel/portfel?abonament=ok`,
-    cancel_url: `${origin}/panel/portfel?wplata=anulowana`,
+    success_url: `${origin}/panel/piornik?abonament=ok`,
+    cancel_url: `${origin}/panel/piornik?wplata=anulowana`,
   });
   return json({ url: session.url });
 });

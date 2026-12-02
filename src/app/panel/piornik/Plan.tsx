@@ -34,7 +34,7 @@ export default function Plan({ price, pages, worth, sub, ready }: { price: numbe
           </p>
           <p className="text-sm text-muted">
             {sub.cancel_at_period_end
-              ? `Abonament kończy się ${day(sub.current_period_end)}. Kredki z portfela zostają.`
+              ? `Abonament kończy się ${day(sub.current_period_end)}. Kredki w piórniku zostają.`
               : `Następne odnowienie ${day(sub.current_period_end)}. Niewykorzystane kredki przechodzą na kolejny miesiąc.`}
           </p>
           <button className="btn-soft justify-self-start" disabled={busy} onClick={() => call("PATCH", { cancel: !sub.cancel_at_period_end })}>
@@ -47,7 +47,7 @@ export default function Plan({ price, pages, worth, sub, ready }: { price: numbe
             <b className="text-2xl">{price} zł</b> miesięcznie za <b>{pages} kolorowanek</b>{" "}
             {worth > price && <span className="rounded-full bg-mint-soft px-2 py-0.5 text-sm font-bold">taniej o {Math.round((1 - price / worth) * 100)}%</span>}
           </p>
-          <p className="text-sm text-muted">Co miesiąc kredki same trafiają do portfela, a niewykorzystane przechodzą dalej. Zrezygnować można w każdej chwili, jednym kliknięciem.</p>
+          <p className="text-sm text-muted">Co miesiąc kredki same trafiają do piórnika, a niewykorzystane przechodzą dalej. Zrezygnować można w każdej chwili, jednym kliknięciem.</p>
           {ready ? (
             <button className="btn-primary justify-self-start" disabled={busy} onClick={() => call("POST")}>{busy ? "Przechodzę do płatności…" : "Wybieram abonament"}</button>
           ) : (

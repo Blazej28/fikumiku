@@ -1,10 +1,13 @@
 "use client";
-import { useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { createPortal } from "react-dom";
 import { useRouter } from "next/navigation";
 import Fiku from "@/components/Fiku";
 import { DIFFICULTIES, PUZZLE_KINDS, type BookPage, type CoverPage, type PuzzleKind } from "@/lib/book/types";
 import { formatInfo } from "@/lib/formats";
 import type { Kid, Page, Project } from "@/lib/types";
+
+type View = { key: string; src: string; label: string; pageId?: string };
 
 const parse = (p: Page): BookPage | CoverPage | null => {
   try {
@@ -14,7 +17,9 @@ const parse = (p: Page): BookPage | CoverPage | null => {
   }
 };
 
-export default function BookView({ project: initial, initialPages, kid }: { project: Project; initialPages: Page[]; kid?: Kid }) {
+const zl = (v: number) => `${v.toLocaleString("pl-PL", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} zł`;
+
+export default function BookView({ project: initial, initialPages, kid, pagePrice }: { project: Project; initialPages: Page[]; kid?: Kid; pagePrice: number | null }) {
   const router = useRouter();
   const [project, setProject] = useState(initial);
   const [pages, setPages] = useState(initialPages);
@@ -56,6 +61,7 @@ export default function BookView({ project: initial, initialPages, kid }: { proj
     setBusy(id);
     await fetch(`/api/pages/${id}`, { method: "DELETE" });
     setPages((list) => list.filter((p) => p.id !== id));
+    setOpen((o) => (o === null ? o : Math.max(0, Math.min(o, views.length - 2))));
     setBusy(null);
   }
 
@@ -100,6 +106,34 @@ export default function BookView({ project: initial, initialPages, kid }: { proj
     router.push("/panel/projekty?zrodlo=booki");
   }
 
+  // Every page of the PDF in order: title, puzzles, answers. Clicking one opens a preview window.
+  const views: View[] = [
+    ...(project.options.titlePage ? [{ key: "title", src: svg(0, `${project.title}-${book.name}-${cover?.row.updated_at ?? ""}`), label: "Strona tytułowa" }] : []),
+    ...puzzles.map((r, i) => ({ key: r.row.id, src: svg(offset + i, `${r.row.updated_at}-${offset + i}`), label: r.data.title, pageId: r.row.id })),
+    ...Array.from({ length: answerPages }, (_, k) => ({ key: `a${k}`, src: svg(offset + puzzles.length + k, stamp), label: `Rozwiązania${answerPages > 1 ? ` ${k + 1}` : ""}` })),
+  ];
+  const [open, setOpen] = useState<number | null>(null);
+  // The phone/browser back button closes the preview instead of leaving the page.
+  const openAt = (i: number) => {
+    window.history.pushState({ podglad: true }, "");
+    setOpen(i);
+  };
+  const closeLightbox = useCallback(() => {
+    if (window.history.state?.podglad) window.history.back();
+    else setOpen(null);
+  }, []);
+  useEffect(() => {
+    const onPop = () => setOpen(null);
+    window.addEventListener("popstate", onPop);
+    return () => window.removeEventListener("popstate", onPop);
+  }, []);
+  const pageActions = (id: string) => (
+    <>
+      <button onClick={() => act({ action: "regenerate", page_id: id }, id)} disabled={Boolean(busy)} className="btn-soft px-3 py-1.5 text-sm">{busy === id ? "Losuję…" : "🎲 Inna wersja"}</button>
+      <button onClick={() => removePage(id)} disabled={Boolean(busy)} className="btn-soft px-3 py-1.5 text-sm text-berry" aria-label="Usuń stronę">🗑</button>
+    </>
+  );
+
   const level = DIFFICULTIES.find((d) => d.id === book.difficulty)?.label;
   const kinds = [...new Set(puzzles.map((r) => r.data.kind))];
 
@@ -142,17 +176,10 @@ export default function BookView({ project: initial, initialPages, kid }: { proj
       )}
 
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-        {project.options.titlePage && (
-          <Thumb src={svg(0, `${project.title}-${book.name}-${cover?.row.updated_at ?? ""}`)} label="Strona tytułowa" />
-        )}
-        {puzzles.map((r, i) => (
-          <Thumb key={r.row.id} src={svg(offset + i, `${r.row.updated_at}-${offset + i}`)} label={r.data.title} working={busy === r.row.id}>
-            <button onClick={() => act({ action: "regenerate", page_id: r.row.id }, r.row.id)} disabled={Boolean(busy)} className="btn-soft px-3 py-1.5 text-sm">🎲 Inna wersja</button>
-            <button onClick={() => removePage(r.row.id)} disabled={Boolean(busy)} className="btn-soft px-3 py-1.5 text-sm text-berry" aria-label="Usuń stronę">🗑</button>
+        {views.map((v, i) => (
+          <Thumb key={v.key} src={v.src} label={v.label} working={busy === v.pageId} onOpen={() => openAt(i)}>
+            {v.pageId && pageActions(v.pageId)}
           </Thumb>
-        ))}
-        {Array.from({ length: answerPages }, (_, k) => (
-          <Thumb key={`a${k}`} src={svg(offset + puzzles.length + k, stamp)} label={`Rozwiązania ${answerPages > 1 ? k + 1 : ""}`} />
         ))}
         <div className="card grid content-center gap-3 border-dashed p-4 text-center">
           <p className="font-black">Dodaj strony</p>
@@ -160,23 +187,71 @@ export default function BookView({ project: initial, initialPages, kid }: { proj
             {PUZZLE_KINDS.map((k) => <option key={k.id} value={k.id}>{k.emoji} {k.label}</option>)}
           </select>
           <input type="number" min={1} max={20} className="input" value={addCount} onChange={(e) => setAddCount(Number(e.target.value))} />
-          <button onClick={() => act({ action: "add", kind: addKind, count: addCount }, "add")} disabled={Boolean(busy)} className="btn-soft">{busy === "add" ? "Układam…" : "+ Dodaj"}</button>
+          <button onClick={() => act({ action: "add", kind: addKind, count: addCount }, "add")} disabled={Boolean(busy)} className="btn-soft">{busy === "add" ? "Układam…" : `+ Dodaj${pagePrice ? ` (${zl(addCount * pagePrice)})` : ""}`}</button>
+          {pagePrice ? <p className="text-xs text-muted">„Inna wersja” strony kosztuje {zl(pagePrice)}.</p> : null}
         </div>
       </div>
+      {open !== null && views[open] && (
+        <Lightbox
+          view={views[open]}
+          index={open}
+          total={views.length}
+          onClose={closeLightbox}
+          onMove={(d) => setOpen((o) => (o === null ? o : Math.min(views.length - 1, Math.max(0, o + d))))}
+        >
+          {views[open].pageId && pageActions(views[open].pageId!)}
+        </Lightbox>
+      )}
     </div>
   );
 }
 
-function Thumb({ src, label, working, children }: { src: string; label: string; working?: boolean; children?: React.ReactNode }) {
+function Lightbox({ view, index, total, onClose, onMove, children }: { view: View; index: number; total: number; onClose: () => void; onMove: (d: number) => void; children?: React.ReactNode }) {
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") onClose();
+      if (e.key === "ArrowRight") onMove(1);
+      if (e.key === "ArrowLeft") onMove(-1);
+    };
+    window.addEventListener("keydown", onKey);
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => {
+      window.removeEventListener("keydown", onKey);
+      document.body.style.overflow = prev;
+    };
+  }, [onClose, onMove]);
+  const arrow = "grid h-12 w-12 shrink-0 place-items-center rounded-full bg-white/90 text-2xl font-black text-ink shadow-lg transition hover:bg-white disabled:opacity-30";
+  // Rendered into <body> so the panel's sidebar and layout can't cover it.
+  return createPortal(
+    <div className="fixed inset-0 z-[100] flex flex-col bg-ink/80 p-3 backdrop-blur-sm sm:p-6" role="dialog" aria-modal="true" aria-label={view.label} onClick={onClose}>
+      <div className="mx-auto flex w-full max-w-3xl items-center gap-3 pb-3 text-white" onClick={(e) => e.stopPropagation()}>
+        <p className="mr-auto text-lg font-black">{view.label} <span className="text-sm font-bold opacity-70">· {index + 1} z {total}</span></p>
+        <div className="flex flex-wrap gap-2 [&_.btn-soft]:bg-white">{children}</div>
+        <button onClick={onClose} className="grid h-10 w-10 place-items-center rounded-full bg-white text-xl font-black text-ink" aria-label="Zamknij">✕</button>
+      </div>
+      <div className="relative flex min-h-0 flex-1 items-center justify-center gap-3">
+        <button className={`${arrow} absolute left-0 z-10 sm:static`} disabled={index === 0} onClick={(e) => { e.stopPropagation(); onMove(-1); }} aria-label="Poprzednia strona">‹</button>
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src={view.src} alt={view.label} onClick={(e) => e.stopPropagation()} className="max-h-[calc(100dvh-9rem)] w-auto min-w-0 max-w-full rounded-xl bg-white object-contain shadow-2xl" />
+        <button className={`${arrow} absolute right-0 z-10 sm:static`} disabled={index === total - 1} onClick={(e) => { e.stopPropagation(); onMove(1); }} aria-label="Następna strona">›</button>
+      </div>
+      <p className="pt-2 text-center text-xs text-white/70">Esc albo kliknięcie obok zamyka podgląd · strzałki zmieniają stronę</p>
+    </div>,
+    document.body,
+  );
+}
+
+function Thumb({ src, label, working, onOpen, children }: { src: string; label: string; working?: boolean; onOpen: () => void; children?: React.ReactNode }) {
   return (
     <div className="card flex flex-col overflow-hidden">
-      <a href={src} target="_blank" rel="noreferrer" className={`block border-b border-line bg-white p-2 ${working ? "opacity-40" : ""}`}>
+      <button type="button" onClick={onOpen} title="Powiększ" className={`block cursor-zoom-in border-b border-line bg-white p-2 ${working ? "opacity-40" : ""}`}>
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img src={src} alt={label} loading="lazy" className="mx-auto aspect-[8.27/11.69] w-full object-contain" />
-      </a>
-      <div className="flex flex-wrap items-center gap-2 p-3">
-        <p className="mr-auto font-bold">{label}</p>
-        {children}
+      </button>
+      <div className="grid gap-2 p-3">
+        <p className="font-bold">{label}</p>
+        {children && <div className="flex flex-wrap gap-2">{children}</div>}
       </div>
     </div>
   );

@@ -18,6 +18,7 @@ export interface BillingSettings {
   vat_percent: number;
   fee_percent: number;
   page_price_pln: number | null;
+  puzzle_price_percent: number; // activity-book page = this % of a coloring page
   est_image_cost_usd: number;
   signup_bonus_pln: number;
   referral_bonus_pln: number; // each of the two moms, after the invited mom's first top-up
@@ -53,6 +54,7 @@ export const DEFAULT_SETTINGS: BillingSettings = {
   vat_percent: 23,
   fee_percent: 2.5,
   page_price_pln: null,
+  puzzle_price_percent: 50,
   est_image_cost_usd: 0.035,
   signup_bonus_pln: 0,
   referral_bonus_pln: 5,
@@ -76,6 +78,7 @@ function normalize(row: Record<string, unknown> | null): BillingSettings {
     vat_percent: Number(row.vat_percent),
     fee_percent: Number(row.fee_percent),
     page_price_pln: toNum(row.page_price_pln),
+    puzzle_price_percent: row.puzzle_price_percent === undefined || row.puzzle_price_percent === null ? 50 : Number(row.puzzle_price_percent),
     est_image_cost_usd: Number(row.est_image_cost_usd),
     signup_bonus_pln: Number(row.signup_bonus_pln),
     referral_bonus_pln: row.referral_bonus_pln === undefined ? 5 : Number(row.referral_bonus_pln),
@@ -88,7 +91,8 @@ function normalize(row: Record<string, unknown> | null): BillingSettings {
 }
 
 /** Same formula as private.fk_price in billing.sql (keep them in sync). */
-export function priceFor(s: BillingSettings, costUsd: number, kind: "image" | "text"): number {
+export function priceFor(s: BillingSettings, costUsd: number, kind: "image" | "text" | "puzzle"): number {
+  if (kind === "puzzle") return (pagePrice(s) * s.puzzle_price_percent) / 100;
   if (kind === "image" && s.page_price_pln) return s.page_price_pln;
   const base = costUsd * s.usd_pln;
   const net = s.margin_mode === "markup" ? base * (1 + s.margin_percent / 100) : base / (1 - s.margin_percent / 100);
@@ -98,16 +102,43 @@ export function priceFor(s: BillingSettings, costUsd: number, kind: "image" | "t
 /** What one coloring page costs a mom (PLN, gross). */
 export const pagePrice = (s: BillingSettings) => priceFor(s, s.est_image_cost_usd, "image");
 
-/** Credits ("kredki"): 1 kredka = 1 coloring page at the current price. */
-export const credits = (s: BillingSettings, balancePln: number) => {
-  const p = pagePrice(s);
-  return p > 0 ? Math.max(0, Math.floor(balancePln / p + 1e-9)) : 0;
-};
+/** What one activity-book page (puzzle, szlaczki, writing) costs a mom. */
+export const puzzlePrice = (s: BillingSettings) => priceFor(s, 0, "puzzle");
 
+/**
+ * Kredki are Fikumiku's tokens: 1 kredka = 1 zł (gross). Amounts may be
+ * fractional (a coloring page costs e.g. 0,26 kredki), so the wallet's PLN
+ * balance is the kredki balance.
+ */
 export function kredki(n: number) {
-  const last = n % 10, lastTwo = n % 100;
-  const word = n === 1 ? "kredka" : last >= 2 && last <= 4 && (lastTwo < 12 || lastTwo > 14) ? "kredki" : "kredek";
-  return `${n} ${word}`;
+  const r = Math.round(n * 100) / 100;
+  if (!Number.isInteger(r)) return `${r.toLocaleString("pl-PL", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} kredki`;
+  const last = r % 10, lastTwo = r % 100;
+  const word = r === 1 ? "kredka" : last >= 2 && last <= 4 && (lastTwo < 12 || lastTwo > 14) ? "kredki" : "kredek";
+  return `${r} ${word}`;
+}
+
+export interface UsageSummary {
+  week: number;
+  month: number;
+  total: number;
+}
+
+/** Kredki used (charges) this week (from Monday), this month and in total. */
+export async function usageSummary(sb: SupabaseClient, userId: string): Promise<UsageSummary> {
+  const { data } = await sb.from("fk_wallet_tx").select("amount_pln, created_at").eq("user_id", userId).eq("kind", "charge").limit(100000);
+  const now = new Date();
+  const month = new Date(now.getFullYear(), now.getMonth(), 1);
+  const week = new Date(now.getFullYear(), now.getMonth(), now.getDate() - ((now.getDay() + 6) % 7));
+  const out = { week: 0, month: 0, total: 0 };
+  for (const t of (data ?? []) as { amount_pln: number; created_at: string }[]) {
+    const used = -Number(t.amount_pln);
+    const at = new Date(t.created_at);
+    out.total += used;
+    if (at >= month) out.month += used;
+    if (at >= week) out.week += used;
+  }
+  return out;
 }
 
 export const zl = (v: number, digits = 2) =>
@@ -155,7 +186,7 @@ export class NoFundsError extends Error {
  * coloring pages (0 = just a chat turn / planning, which needs a positive balance)?
  * Pass `userId` + `email` when running without her session (e-mailed photos).
  */
-export async function fundsProblem(opts: { pages: number; userId?: string; email?: string; isAdmin?: boolean }): Promise<string | null> {
+export async function fundsProblem(opts: { pages: number; userId?: string; email?: string; isAdmin?: boolean; kind?: "image" | "puzzle" }): Promise<string | null> {
   if (!billingAvailable()) return null;
   const sb = opts.userId ? (adminReady() ? supabaseAdmin() : null) : await supabaseServer();
   if (!sb) return null;
@@ -165,18 +196,22 @@ export async function fundsProblem(opts: { pages: number; userId?: string; email
   if (opts.userId && opts.email && (await isAdminEmail(opts.email))) return null;
   const w = opts.userId ? await walletFor(opts.userId) : await myWallet(sb);
   if (!w || w.free) return null;
-  const need = opts.pages * pagePrice(s);
+  const puzzle = opts.kind === "puzzle";
+  const need = opts.pages * (puzzle ? puzzlePrice(s) : pagePrice(s));
+  if (puzzle && need <= 0) return null;
   if (w.balance_pln <= 0 || w.balance_pln + 0.0001 < need) {
+    const word = opts.pages === 1 ? "stronę" : opts.pages % 10 >= 2 && opts.pages % 10 <= 4 && (opts.pages % 100 < 10 || opts.pages % 100 >= 20) ? "strony" : "stron";
+    if (puzzle) return `Na ${opts.pages} ${word} z zadaniami potrzeba ok. ${kredki(need)}, a w piórniku zostało ${kredki(Math.max(w.balance_pln, 0))}. Doładuj piórnik.`;
     return opts.pages > 1
-      ? `Na ${opts.pages} kolorowanek potrzeba ok. ${zl(need)}, a w portfelu jest ${zl(Math.max(w.balance_pln, 0))}. Doładuj portfel w zakładce Portfel.`
-      : `W portfelu skończyły się środki (${zl(Math.max(w.balance_pln, 0))}). Doładuj portfel w zakładce Portfel.`;
+      ? `Na ${opts.pages} kolorowanek potrzeba ok. ${kredki(need)}, a w piórniku zostało ${kredki(Math.max(w.balance_pln, 0))}. Doładuj piórnik.`
+      : `W piórniku skończyły się kredki. Doładuj piórnik, a Fiku od razu narysuje.`;
   }
   return null;
 }
 
 /** Throws NoFundsError (answered as HTTP 402) when the balance is too low. */
-export async function requireFunds(pages: number, isAdmin: () => Promise<boolean>) {
+export async function requireFunds(pages: number, isAdmin: () => Promise<boolean>, kind: "image" | "puzzle" = "image") {
   if (!billingAvailable()) return;
-  const problem = await fundsProblem({ pages, isAdmin: false });
+  const problem = await fundsProblem({ pages, isAdmin: false, kind });
   if (problem && !(await isAdmin())) throw new NoFundsError(problem);
 }

@@ -31,6 +31,7 @@ export default function SettingsForm({ initial, avgImageCostUsd }: { initial: Bi
     return {
       cost, price, profit: netAfter - cost, marginReal: netAfter > 0 ? ((netAfter - cost) / netAfter) * 100 : 0,
       giftPln, giftPages, giftCostUsd: giftPages * n(s.est_image_cost_usd),
+      puzzle: (price * n(s.puzzle_price_percent)) / 100,
     };
   }, [s]);
 
@@ -39,9 +40,9 @@ export default function SettingsForm({ initial, avgImageCostUsd }: { initial: Bi
     setBusy(true);
     setMsg("");
     const res = await fetch("/api/admin/billing", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "settings", settings: s }) });
-    const data: { error?: string } = await res.json();
+    const data: { error?: string; warning?: string } = await res.json();
     setBusy(false);
-    setMsg(res.ok ? "Zapisane." : data.error ?? "Nie udało się.");
+    setMsg(res.ok ? data.warning ?? "Zapisane." : data.error ?? "Nie udało się.");
     if (res.ok) router.refresh();
   }
 
@@ -68,7 +69,7 @@ export default function SettingsForm({ initial, avgImageCostUsd }: { initial: Bi
           </label>
           <label className="flex items-center gap-2 font-bold">
             <input type="checkbox" className="h-5 w-5" checked={s.sub_enabled} disabled={!s.enabled} onChange={(e) => set("sub_enabled", e.target.checked)} />
-            Abonament w Portfelu
+            Abonament w Piórniku
           </label>
         </div>
       </div>
@@ -91,11 +92,12 @@ export default function SettingsForm({ initial, avgImageCostUsd }: { initial: Bi
         {field("VAT %", "vat_percent", "0, jeśli nie jesteś płatnikiem VAT")}
         {field("Prowizja płatności %", "fee_percent", "Stripe: BLIK / karta ok. 1,5–2,5%")}
         {field("Stała cena kolorowanki (zł)", "page_price_pln", "puste = liczona z prawdziwego kosztu")}
+        {field("Activity book: % ceny kolorowanki", "puzzle_price_percent", "za każdą stronę z zadaniami; 50 = połowa")}
         {field("Szacunkowy koszt obrazka ($)", "est_image_cost_usd", avgImageCostUsd ? `w tym miesiącu średnio $${avgImageCostUsd.toFixed(4)}` : undefined)}
         {field("Prezent na start (zł)", "signup_bonus_pln", "dla nowych kont, np. 2 zł na próbę")}
         {field("Bonus za polecenie (zł)", "referral_bonus_pln", "dla każdej z dwóch mam, po pierwszym doładowaniu poleconej")}
         {field("Abonament: cena miesięczna (zł)", "sub_price_pln", "brutto, np. 19")}
-        {field("Abonament: kolorowanek w miesiącu", "sub_pages", "co miesiąc tyle kolorowanek trafia do portfela, wg aktualnej ceny")}
+        {field("Abonament: kolorowanek w miesiącu", "sub_pages", "co miesiąc tyle kolorowanek trafia do piórnika, wg aktualnej ceny")}
         {field("Najmniejsze doładowanie (zł)", "min_topup_pln")}
         {field("Przyciski doładowań (zł)", "topup_options", "np. 20, 50, 100")}
       </div>
@@ -104,8 +106,10 @@ export default function SettingsForm({ initial, avgImageCostUsd }: { initial: Bi
         Kolorowanka: koszt AI <b>{zl(preview.cost)}</b> → mama płaci <b>{zl(preview.price)}</b> brutto → po VAT i prowizji zostaje Ci{" "}
         <b>{zl(preview.profit)}</b> zysku ({preview.marginReal.toFixed(0)}% ceny netto).
         <br />
-        Przykład: prezent za <b>$10</b> = <b>{zl(preview.giftPln)}</b> = <b>{preview.giftPages} kredek</b> (kolorowanek). Koszt AI dla Ciebie: ok.{" "}
+        Przykład: prezent za <b>$10</b> = <b>{zl(preview.giftPln).replace("zł", "kredek")}</b> (1 kredka = 1 zł) ≈ <b>{preview.giftPages} kolorowanek</b>. Koszt AI dla Ciebie: ok.{" "}
         <b>${preview.giftCostUsd.toFixed(2)}</b>.
+        <br />
+        Activity book: strona z zadaniami kosztuje mamę <b>{zl(preview.puzzle)}</b> (Ciebie nic, bo zadania układa kod), np. 20 stron = <b>{zl(preview.puzzle * 20)}</b>.
       </div>
 
       <div className="flex items-center gap-3">

@@ -55,7 +55,7 @@ export default async function AdminBilling() {
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <p className="text-sm font-bold text-grape">Superadmin</p>
-          <h1 className="text-3xl font-black">Płatności i portfele</h1>
+          <h1 className="text-3xl font-black">Płatności i piórniki (kredki)</h1>
         </div>
         <Link className="btn-soft" href="/panel/admin">← Koszty AI</Link>
       </div>
@@ -66,7 +66,7 @@ export default async function AdminBilling() {
       {!stripeReady() && (
         <p className="rounded-2xl bg-sun/30 px-4 py-3 text-sm">
           Stripe nie jest jeszcze podłączony: dodaj na Vercelu <b>STRIPE_SECRET_KEY</b> i <b>STRIPE_WEBHOOK_SECRET</b> (webhook na
-          https://fikumiku.studio/api/billing/webhook). Do tego czasu mamy nie mogą doładować portfela.
+          https://fikumiku.studio/api/billing/webhook). Do tego czasu mamy nie mogą doładować kredek.
         </p>
       )}
 
