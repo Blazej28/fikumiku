@@ -5,6 +5,7 @@ import { projectPdf } from "./projectPdf";
 import { MAIL_REPLY_TO, noticeMailHtml, photoMailHtml, sendMail } from "./mail";
 import { MAIL_DOMAIN, mailboxAddress } from "./mailbox";
 import { withUsage } from "./usage";
+import { fundsProblem } from "./billing";
 import { MAX_PHOTOS, MAX_PHOTO_BYTES, PHOTOS_PER_DAY, makePhotoBook, photosLeftToday } from "./photoBook";
 
 // Photos e-mailed to a parent's personal address (kasia-x7k2@fikumiku.studio)
@@ -90,6 +91,16 @@ export async function handleInbound(mail: ReceivedEmail) {
         : "Nie znalazłem zdjęcia w Twojej wiadomości. Dołącz zdjęcie JPG lub PNG jako załącznik i wyślij jeszcze raz.";
     await reply("Kolorowanka ze zdjęcia", noticeMailHtml(name, text, mailbox));
     await mark({ user_id: user.id, status: left <= 0 ? "limit" : "no-photo" });
+    return;
+  }
+
+  const noFunds = await fundsProblem({ pages: photos.length, userId: user.id, email: user.email });
+  if (noFunds) {
+    await reply(
+      "Kolorowanka ze zdjęcia czeka na doładowanie",
+      noticeMailHtml(name, `${noFunds} Doładujesz go na ${SITE}/panel/portfel, a potem wyślij zdjęcie jeszcze raz.`, mailbox),
+    );
+    await mark({ user_id: user.id, status: "no-funds" });
     return;
   }
 

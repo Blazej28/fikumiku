@@ -9,6 +9,7 @@ const ITEMS = [
   { href: "/panel/projekty", label: "Projekty", icon: "📚" },
   { href: "/panel/dzieci", label: "Dzieci", icon: "🧒" },
   { href: "/panel/style", label: "Style", icon: "🎨" },
+  { href: "/panel/portfel", label: "Portfel", icon: "👛" },
   { href: "/panel/ustawienia", label: "Ustawienia", icon: "⚙️" },
 ];
 

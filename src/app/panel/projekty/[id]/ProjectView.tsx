@@ -44,6 +44,7 @@ export default function ProjectView({ project, initialPages, kid, autostart }: {
     }
   }
   const started = useRef(false);
+  const noFunds = useRef(false);
   const style = getStyle(project.style_id);
   const f = formatInfo(project.format);
 
@@ -54,6 +55,12 @@ export default function ProjectView({ project, initialPages, kid, autostart }: {
     try {
       const res = await fetch(`/api/pages/${id}/generate`, { method: "POST" });
       const data = await res.json();
+      if (res.status === 402) {
+        noFunds.current = true;
+        setNotice(data.error);
+        patchPage(id, { status: "pending", error: null });
+        return;
+      }
       if (!res.ok) throw new Error(data.error);
       patchPage(id, data);
     } catch (e) {
@@ -63,11 +70,12 @@ export default function ProjectView({ project, initialPages, kid, autostart }: {
 
   const runQueue = useCallback(async (ids: string[]) => {
     if (!ids.length) return;
+    noFunds.current = false;
     setRunning(true);
     const queue = [...ids];
     await Promise.all(
       Array.from({ length: PARALLEL }, async () => {
-        while (queue.length) await generate(queue.shift()!);
+        while (queue.length && !noFunds.current) await generate(queue.shift()!);
       }),
     );
     setRunning(false);
@@ -95,11 +103,11 @@ export default function ProjectView({ project, initialPages, kid, autostart }: {
   async function addPages() {
     setNotice("Fiku wymyśla nowe strony…");
     const res = await fetch(`/api/projects/${project.id}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "add_pages", count: addCount }) });
-    const created: Page[] = await res.json();
-    setNotice("");
+    const created = await res.json();
+    setNotice(res.ok ? "" : created.error ?? "Nie udało się dodać stron.");
     if (!res.ok) return;
-    setPages((p) => [...p, ...created]);
-    runQueue(created.map((p) => p.id));
+    setPages((p) => [...p, ...(created as Page[])]);
+    runQueue((created as Page[]).map((p) => p.id));
   }
 
   async function duplicate() {
@@ -186,7 +194,12 @@ export default function ProjectView({ project, initialPages, kid, autostart }: {
             <button className="btn-primary" disabled={mailing}>{mailing ? "Wysyłam…" : "Wyślij PDF"}</button>
           </form>
         )}
-        {notice && <p className="text-sm font-bold text-grape">{notice}</p>}
+        {notice && (
+          <p className="text-sm font-bold text-grape">
+            {notice}{" "}
+            {/portfel/i.test(notice) && <a className="underline" href="/panel/portfel">Doładuj teraz</a>}
+          </p>
+        )}
       </div>
 
       <div className="grid grid-cols-2 gap-4 md:grid-cols-3 xl:grid-cols-4">

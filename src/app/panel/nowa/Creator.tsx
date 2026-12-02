@@ -6,7 +6,7 @@ import { AGE_GROUPS, FORMATS, type AgeGroup, type Kid, type PageFormat } from "@
 
 const IDEAS = ["Dinozaury na wakacjach", "Kotki w kosmosie", "Zimowa wioska Mikołaja", "Syrenki i podwodny zamek", "Pojazdy na budowie", "Leśne zwierzątka"];
 
-export default function Creator({ kids, initialStyle, initialKid }: { kids: Kid[]; initialStyle?: string; initialKid?: string }) {
+export default function Creator({ kids, initialStyle, initialKid, pricePerPage = null }: { kids: Kid[]; initialStyle?: string; initialKid?: string; pricePerPage?: number | null }) {
   const router = useRouter();
   const startKid = kids.find((k) => k.id === initialKid);
   const [kidId, setKidId] = useState(startKid?.id ?? "");
@@ -163,9 +163,15 @@ export default function Creator({ kids, initialStyle, initialKid }: { kids: Kid[
         <p className="text-sm text-muted">Fiku nie umieszcza napisów na rysunkach, więc imiona i tytuły dodajemy na stronie tytułowej.</p>
       </section>
 
-      {error && <p className="rounded-2xl bg-berry/10 px-4 py-3 font-bold text-berry">{error}</p>}
+      {error && (
+        <p className="rounded-2xl bg-berry/10 px-4 py-3 font-bold text-berry">
+          {error} {/portfel/i.test(error) && <a className="underline" href="/panel/portfel">Doładuj teraz</a>}
+        </p>
+      )}
       <div className="sticky bottom-4 flex items-center justify-between gap-4 rounded-full bg-ink px-4 py-3 text-white shadow-xl sm:px-6">
-        <span className="text-sm sm:text-base">{count} {count === 1 ? "strona" : count < 5 ? "strony" : "stron"} · {STYLES.find((s) => s.id === styleId)?.name}</span>
+        <span className="text-sm sm:text-base">{count} {count === 1 ? "strona" : count < 5 ? "strony" : "stron"} · {STYLES.find((s) => s.id === styleId)?.name}
+          {pricePerPage !== null && <> · ok. {(count * pricePerPage).toLocaleString("pl-PL", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} zł</>}
+        </span>
         <button className="btn-primary" disabled={busy}>{busy ? "Fiku planuje strony…" : "Utwórz kolorowankę ✨"}</button>
       </div>
     </form>

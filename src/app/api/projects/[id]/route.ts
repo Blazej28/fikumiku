@@ -1,5 +1,6 @@
 import { withUser, json, fail } from "@/lib/api";
 import { planScenes } from "@/lib/ai";
+import { requireFunds } from "@/lib/billing";
 
 export const maxDuration = 60;
 
@@ -43,6 +44,7 @@ export const POST = withUser<{ id: string }>(async (req, { store }, { id }) => {
 
   if (b.action === "add_pages") {
     const count = Math.max(1, Math.min(20, Number(b.count) || 1));
+    await requireFunds(count, () => store.isAdmin());
     const scene = String(b.scene ?? "").trim();
     const start = pages.length ? Math.max(...pages.map((p) => p.position)) + 1 : 0;
     const planned = scene ? [] : await planScenes(project.theme, count, project.age_group, project.options.instructions);
