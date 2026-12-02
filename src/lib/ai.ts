@@ -201,8 +201,13 @@ export interface Story {
 }
 
 /** Fiku writes a short tale; every page gets a few sentences and one picture to colour. */
-export async function writeStory(opts: { theme: string; count: number; age: AgeGroup; kidName?: string; starKid?: boolean }): Promise<Story> {
+export async function writeStory(opts: { theme: string; count: number; age: AgeGroup; kidName?: string; starKid?: boolean; photos?: Buffer[] }): Promise<Story> {
   const { theme, count, age, kidName, starKid } = opts;
+  const photos = (opts.photos ?? []).slice(0, count);
+  // Family photos: page 1 shows photo 1 and so on, and the tale is woven around them.
+  const photoNote = photos.length
+    ? `\nDołączam ${photos.length} ${photos.length === 1 ? "zdjęcie" : "zdjęć"} od rodziny, w tej kolejności. Strona nr N (dla N od 1 do ${photos.length}) opowiada o tym, co widać na zdjęciu nr N (te strony zostaną narysowane ze zdjęć, więc ich scene_en opisz krótko, co jest na zdjęciu). Pozostałe strony to dalszy ciąg bajki. Nie podawaj prawdziwych nazwisk ani adresów i nie opisuj szczegółów, po których można rozpoznać miejsce.`
+    : "";
   if (hasTextAI()) {
     try {
       const out = await ask(
@@ -210,7 +215,7 @@ export async function writeStory(opts: { theme: string; count: number; age: AgeG
         `Jesteś Fiku, autorem krótkich bajek na dobranoc z kolorowankami dla dzieci. Piszesz po polsku, ciepło, prosto i wesoło, z łagodnym zakończeniem. Bez przemocy i strachu. Każda strona to 2–3 krótkie zdania (najwyżej 280 znaków), które da się przeczytać na głos. Do każdej strony dajesz jedną prostą scenę do narysowania jako kolorowanka.`,
         [
           {
-            role: "user",
+            role: "user" as const,
             content: `Temat bajki: ${theme}
 Grupa wiekowa: ${AGE_GROUPS.find((a) => a.id === age)?.label}
 Liczba stron: ${count}
@@ -219,9 +224,9 @@ ${starKid && kidName ? `Bohaterem lub bohaterką bajki jest dziecko o imieniu ${
 Zwróć:
 - title: krótki polski tytuł bajki,
 - hero_en: English description of the main character's look (max 25 words), always the same so every picture matches,
-- pages: dokładnie ${count} stron; "text" to tekst bajki na stronie po polsku, "scene_en" to English scene for an image model (max 30 words, the main character visible, no text or letters).`,
+- pages: dokładnie ${count} stron; "text" to tekst bajki na stronie po polsku, "scene_en" to English scene for an image model (max 30 words, the main character visible, no text or letters).${photoNote}`,
           },
-        ],
+        ].map((m) => (photos.length ? { ...m, content: withImages(photos, m.content) } : m)),
         z.object({ title: z.string(), hero_en: z.string(), pages: z.array(z.object({ text: z.string(), scene_en: z.string() })) }),
       );
       if (out && out.pages.length) return { ...out, pages: out.pages.slice(0, count) };
@@ -263,16 +268,25 @@ Never guess or mention the child's name, ethnicity, religion, health, or anythin
 hero_en: English, max 25 words, starting with "a cheerful cartoon girl" / "a cheerful cartoon boy" / "a cheerful cartoon child".
 hero_pl: the same in simple Polish for the parent, max 20 words.`;
 
+/** Message content with JPEG photos first and then the text, in the configured provider's format. */
+function withImages(jpegs: Buffer[], text: string): unknown[] {
+  const openaiFormat = textProvider() === "openai";
+  return [
+    ...jpegs.map((j) => {
+      const b64 = j.toString("base64");
+      return openaiFormat
+        ? { type: "image_url", image_url: { url: `data:image/jpeg;base64,${b64}`, detail: "low" } }
+        : { type: "image", source: { type: "base64", media_type: "image/jpeg", data: b64 } };
+    }),
+    { type: "text", text },
+  ];
+}
+
 /** Describes the child on a photo as a cartoon character. The photo is not stored anywhere. */
 export async function describeHeroPhoto(jpeg: Buffer): Promise<Hero | null> {
   if (!hasTextAI()) return null;
   const ask_ = "Opisz to dziecko jako postać z kolorowanki. Jeśli na zdjęciu jest kilka osób, opisz najbardziej widoczne dziecko; jeśli nie ma żadnego dziecka, zwróć puste pola.";
-  const b64 = jpeg.toString("base64");
-  const content =
-    textProvider() === "openai"
-      ? [{ type: "image_url", image_url: { url: `data:image/jpeg;base64,${b64}`, detail: "low" } }, { type: "text", text: ask_ }]
-      : [{ type: "image", source: { type: "base64", media_type: "image/jpeg", data: b64 } }, { type: "text", text: ask_ }];
-  return ask("bohater ze zdjęcia", HERO_SYSTEM, [{ role: "user", content }], HeroSchema);
+  return ask("bohater ze zdjęcia", HERO_SYSTEM, [{ role: "user", content: withImages([jpeg], ask_) }], HeroSchema);
 }
 
 /** The mom typed (or corrected) the description in Polish: make the English one for the image model. */

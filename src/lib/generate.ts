@@ -2,14 +2,23 @@ import "server-only";
 import { randomUUID } from "crypto";
 import sharp from "sharp";
 import { buildImagePrompt } from "./styles";
-import { generateImage } from "./images/providers";
+import { generateImage, photoToLineArt } from "./images/providers";
 import { toPrintableLineArt } from "./images/process";
 import { addNameBanner } from "./images/nameBanner";
 import { isLandscape } from "./formats";
 import { sceneToEnglish } from "./ai";
 import { setUsageMeta } from "./usage";
 import type { Store } from "./store/types";
-import type { Page } from "./types";
+import { AGE_GROUPS, type Page } from "./types";
+
+// A story page drawn from a family photo: prompt_en is "photo:<stored photo>|<English scene>".
+// The photo is deleted once the page is drawn; a redraw then uses the scene text.
+export const photoPrompt = (path: string, sceneEn: string) => `photo:${path}|${sceneEn}`;
+function parsePhotoPrompt(p: string | null) {
+  if (!p?.startsWith("photo:")) return null;
+  const [path, ...rest] = p.slice(6).split("|");
+  return { path, sceneEn: rest.join("|") };
+}
 
 /** Generates (or regenerates) one page and stores the print-ready PNG. */
 export async function generatePage(store: Store, page: Page): Promise<Page> {
@@ -20,7 +29,25 @@ export async function generatePage(store: Store, page: Page): Promise<Page> {
 
   await store.updatePage(page.id, { status: "generating", error: null });
   try {
-    const sceneEn = page.prompt_en || (await sceneToEnglish(page.scene, project.options.allowText));
+    const fromPhoto = parsePhotoPrompt(page.prompt_en);
+    const photo = fromPhoto ? await store.getImage(fromPhoto.path) : null;
+    if (fromPhoto && photo) {
+      const portrait = !isLandscape(project.format);
+      const art = await photoToLineArt(await sharp(photo).png().toBuffer(), {
+        portrait,
+        ageHint: AGE_GROUPS.find((a) => a.id === project.age_group)?.hint ?? "",
+        seed: page.id,
+      });
+      let png = await toPrintableLineArt(art, project.format);
+      if (project.options.nameOnPage) png = await addNameBanner(png, project.options.nameOnPage, project.format);
+      const imagePath = `${project.id}/${page.id}-${randomUUID().slice(0, 8)}.png`;
+      await store.putImage(imagePath, png);
+      if (page.image_path) await store.deleteImages([page.image_path]).catch(() => undefined);
+      await store.updatePage(page.id, { status: "done", image_path: imagePath, prompt_en: fromPhoto.sceneEn || null });
+      await store.deleteImages([fromPhoto.path]).catch(() => undefined);
+      return (await store.getPage(page.id))!;
+    }
+    const sceneEn = (fromPhoto ? fromPhoto.sceneEn : page.prompt_en) || (await sceneToEnglish(page.scene, project.options.allowText));
     const prompt = buildImagePrompt({
       styleId: project.style_id,
       age: project.age_group,

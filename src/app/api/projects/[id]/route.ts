@@ -53,7 +53,9 @@ export const PATCH = withUser<{ id: string }>(async (req, { store }, { id }) => 
 
 export const DELETE = withUser<{ id: string }>(async (_req, { store }, { id }) => {
   const pages = await store.listPages(id);
-  await store.deleteImages(pages.map((p) => p.image_path).filter((p): p is string => Boolean(p)));
+  // Page drawings plus any family photo a story page has not used yet.
+  const photos = pages.map((p) => (p.prompt_en?.startsWith("photo:") ? p.prompt_en.slice(6).split("|")[0] : null));
+  await store.deleteImages([...pages.map((p) => p.image_path), ...photos].filter((p): p is string => Boolean(p)));
   await store.deleteProject(id);
   return json({ ok: true });
 });
