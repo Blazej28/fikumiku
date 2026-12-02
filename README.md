@@ -1,36 +1,38 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Fikumiku
 
-## Getting Started
+Kolorowanki z wyobraźni dziecka. Mama zakłada konto i profile dzieci, dziecko mówi do Fiku (ołówka-pomocnika), a Fiku rysuje kolorowankę gotową do druku w 300 DPI. W panelu jest też pełny kreator książeczek.
 
-First, run the development server:
+## Co jest w środku
+
+- **Panel mamy** (`/panel`): pulpit, nowa kolorowanka (temat, wiek, 8 stylów, format A4 / 8,5×11 / 8,5×8,5, 1–50 stron, strona tytułowa, co druga pusta, ramka, instrukcje, własny opis stron), projekty z filtrami, podgląd i ponowne rysowanie pojedynczej strony, dogenerowanie stron, duplikowanie, PDF i PNG, profile dzieci z dziennym limitem, biblioteka stylów, ustawienia.
+- **Tryb dziecka** (`/dziecko`): wybór profilu, duży przycisk mikrofonu (rozpoznawanie mowy w przeglądarce, pl-PL), Fiku w rogu odpowiada głosem, rysuje, a dziecko drukuje albo zapisuje. Jest też wpisywanie z klawiatury.
+- **Postać Fiku**: wrzuć `public/postac/fiku.png` (przezroczyste tło), a zastąpi rysunkowy placeholder.
+
+## Tryby pracy
+
+Bez żadnych kluczy aplikacja działa w **trybie próbnym**: konta i obrazki w folderze `.data`, rysunki zastępcze zamiast AI, prosty asystent. Tak można ją uruchomić lokalnie od razu. Na Vercelu potrzebny jest Supabase (dysk Vercela jest tylko do odczytu).
+
+| Zmienna | Po co |
+|---|---|
+| `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Konta mam, baza i obrazki w Supabase |
+| `IMAGE_PROVIDER` | `demo`, `openai` albo `replicate` |
+| `OPENAI_API_KEY`, `OPENAI_IMAGE_MODEL` | Rysowanie przez OpenAI (domyślnie `gpt-image-1.5`) |
+| `REPLICATE_API_TOKEN`, `REPLICATE_MODEL` | Rysowanie przez Replicate (domyślnie FLUX schnell) |
+| `ANTHROPIC_API_KEY`, `CLAUDE_MODEL` | Rozmowa z Fiku i planowanie stron książeczki |
+| `SESSION_SECRET` | Tylko tryb próbny: podpis ciasteczka sesji |
+| `KID_DAILY_LIMIT` | Domyślny dzienny limit kolorowanek na dziecko |
+
+## Uruchomienie lokalne
 
 ```bash
+npm install
+cp .env.example .env.local   # opcjonalnie uzupełnij klucze
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+## Supabase
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
-
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
-
-## Learn More
-
-To learn more about Next.js, take a look at the following resources:
-
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+1. Utwórz projekt i w SQL Editor uruchom `supabase/schema.sql` (tabele, RLS, prywatny bucket `obrazki`).
+2. Authentication → URL Configuration: dodaj adres strony (np. `https://fikumiku.studio`) i `https://fikumiku.studio/auth/callback`.
+3. Opcjonalnie włącz logowanie Google w Authentication → Providers.
+4. Wpisz URL i anon key w zmiennych środowiskowych na Vercelu.
