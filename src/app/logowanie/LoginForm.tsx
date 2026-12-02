@@ -105,6 +105,12 @@ export default function LoginForm() {
         {error && <p className="rounded-2xl bg-berry/10 px-4 py-2 text-sm font-semibold text-berry">{error}</p>}
         {info && <p className="rounded-2xl bg-mint-soft px-4 py-2 text-sm font-semibold text-mint">{info}</p>}
         <button className="btn-primary" disabled={busy}>{busy ? "Chwileczkę…" : register ? "Załóż konto" : "Zaloguj się"}</button>
+        {register && (
+          <p className="text-center text-xs text-muted">
+            Zakładając konto, akceptujesz <a href="/regulamin" target="_blank" className="font-bold underline">regulamin</a> i{" "}
+            <a href="/polityka-prywatnosci" target="_blank" className="font-bold underline">politykę prywatności</a>.
+          </p>
+        )}
       </form>
       {SUPABASE && (
         <>
