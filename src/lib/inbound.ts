@@ -57,6 +57,12 @@ export async function handleInbound(mail: ReceivedEmail) {
     .map(address)
     .filter((a) => a.endsWith(`@${MAIL_DOMAIN}`))
     .map((a) => a.slice(0, -MAIL_DOMAIN.length - 1));
+  // The Resend account (and its "email.received" webhook) is shared with other apps (MiSK:
+  // @dokumenty.mojasuperksiegowa.pl). Mail not sent to a Fikumiku address is not ours: leave it alone.
+  if (!aliases.length) {
+    await mark({ status: "other-domain" });
+    return;
+  }
   const box = aliases.length
     ? (await admin.from("fk_mailboxes").select("user_id, alias").in("alias", aliases).limit(1)).data?.[0]
     : undefined;
